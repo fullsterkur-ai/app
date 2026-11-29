@@ -12,38 +12,40 @@ class TitledScreenShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Column(
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(color: AppColor.primary),
-            child: Padding(
-              padding: EdgeInsetsGeometry.all(20),
-              child: Row(
-                spacing: 14,
-                children: [
-                  MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
-                      onTap: () {
-                        if (Navigator.canPop(context)) {
-                          Navigator.pop(context);
-                        } else {
-                          context.go('/app');
-                        }
-                      },
-                      child: Icon(
-                        LucideIcons.chevron_left,
-                        color: AppColor.fonts.primary,
+      child: SizedBox.expand(
+        child: Column(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(color: AppColor.primary),
+              child: Padding(
+                padding: EdgeInsetsGeometry.all(20),
+                child: Row(
+                  spacing: 14,
+                  children: [
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: () {
+                          if (Navigator.canPop(context)) {
+                            Navigator.pop(context);
+                          } else {
+                            context.go('/app');
+                          }
+                        },
+                        child: Icon(
+                          LucideIcons.chevron_left,
+                          color: AppColor.fonts.primary,
+                        ),
                       ),
                     ),
-                  ),
-                  if (title != null) SecondaryHeading(text: title!),
-                ],
+                    if (title != null) SecondaryHeading(text: title!),
+                  ],
+                ),
               ),
             ),
-          ),
-          Expanded(child: child),
-        ],
+            Expanded(child: child),
+          ],
+        ),
       ),
     );
   }
