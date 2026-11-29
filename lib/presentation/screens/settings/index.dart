@@ -85,7 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TertiaryHeading(text: 'Preferences'),
           const SettingsContainer(
             optionLinks: {
-              'Language': '',
+              'Language': '/settings/language',
               'Measurement Units': '',
               'Smallest Weight Plate': '',
             },

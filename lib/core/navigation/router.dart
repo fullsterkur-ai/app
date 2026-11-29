@@ -3,6 +3,7 @@ import 'package:app/core/navigation/app_shell_route.dart';
 import 'package:app/presentation/screens/components/index.dart';
 import 'package:app/presentation/screens/loading/index.dart';
 import 'package:app/presentation/screens/settings/index.dart';
+import 'package:app/presentation/screens/settings/language.dart';
 import 'package:app/presentation/screens/signin/index.dart';
 import 'package:app/presentation/screens/signup/index.dart';
 import 'package:app/presentation/shells/titled_screen/index.dart';
@@ -35,6 +36,15 @@ final GoRouter appRouter = GoRouter(
       path: '/settings',
       builder: (context, state) =>
           TitledScreenShell(child: SettingsScreen(), title: 'Settings'),
+      routes: [
+        GoRoute(
+          path: 'language',
+          builder: (context, state) => TitledScreenShell(
+            child: LanguageSettingsScreen(),
+            title: 'Language Settings',
+          ),
+        ),
+      ],
     ),
     appShellRoute,
   ],

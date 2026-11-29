@@ -15,12 +15,12 @@ class SettingsContainer extends StatelessWidget {
         spacing: 5,
         children: optionLinks.entries.indexed.map((e) {
           final (index, MapEntry(:key, :value)) = e;
-          return Column(
-            children: [
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: () => context.push(value),
+          return GestureDetector(
+            onTap: () => context.push(value),
+            child: Column(
+              children: [
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -32,10 +32,10 @@ class SettingsContainer extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-              if (index < optionLinks.entries.length - 1)
-                Divider(color: AppColor.fonts.secondary, thickness: 0.2),
-            ],
+                if (index < optionLinks.entries.length - 1)
+                  Divider(color: AppColor.fonts.secondary, thickness: 0.2),
+              ],
+            ),
           );
         }).toList(),
       ),
