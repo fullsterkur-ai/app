@@ -21,3 +21,7 @@ Future<(bool, String?)> login(String email, String password) async {
     return (false, 'An error occured, please try again later');
   }
 }
+
+Future<void> logout() async {
+  await SecureStorage.instance.removeToken();
+}
