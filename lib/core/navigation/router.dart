@@ -1,23 +1,26 @@
 import 'package:app/core/clients/secure_storage.dart';
-import 'package:app/core/navigation/appShellRoute.dart';
+import 'package:app/core/navigation/app_shell_route.dart';
 import 'package:app/presentation/screens/components/index.dart';
 import 'package:app/presentation/screens/loading/index.dart';
+import 'package:app/presentation/screens/settings/index.dart';
 import 'package:app/presentation/screens/signin/index.dart';
 import 'package:app/presentation/screens/signup/index.dart';
+import 'package:app/presentation/shells/titled_screen/index.dart';
 import 'package:go_router/go_router.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/loading',
   redirect: (context, state) async {
-    String location = state.matchedLocation;
-    String? token = await SecureStorage.instance.getToken();
-    bool hasLoggedIn = token != null;
+    final location = state.matchedLocation;
+    final token = await SecureStorage.instance.getToken();
+    final hasLoggedIn = token != null;
 
     if (!hasLoggedIn &&
         !(location == '/loading' ||
             location == '/signup' ||
-            location == '/signin'))
+            location == '/signin')) {
       return '/signup';
+    }
     return null;
   },
   routes: <RouteBase>[
@@ -28,6 +31,11 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(path: '/signup', builder: (context, state) => SignupScreen()),
     GoRoute(path: '/signin', builder: (context, state) => SigninScreen()),
+    GoRoute(
+      path: '/settings',
+      builder: (context, state) =>
+          TitledScreenShell(child: SettingsScreen(), title: 'Settings'),
+    ),
     appShellRoute,
   ],
 );
