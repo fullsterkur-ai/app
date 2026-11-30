@@ -1,5 +1,6 @@
 import 'package:app/core/clients/api.dart';
 import 'package:app/models/user.dart';
+import 'package:app/models/user_preferences.dart';
 
 final client = ApiClient();
 
@@ -11,12 +12,34 @@ Future<(bool, String?)> createAccount(User user, String password) async {
     );
     return (response.success, response.error);
   } catch (e) {
+    print(e);
     return (false, 'An error occured. Please try again later');
   }
 }
 
 Future<User> fetchMe() async {
   final response = await client.get('/users/me');
-  var u = User.fromJson(response.apiResponseBody);
+  final u = User.fromJson(response.apiResponseBody);
   return u;
+}
+
+Future<UserPreferences> fetchMyPreferences() async {
+  final response = await client.get('/users/me/preferences');
+  final preferences = UserPreferences.fromJson(
+    response.apiResponseBody['preferences'],
+  );
+  return preferences;
+}
+
+Future<(bool, String?)> updateMyPreferences(UserPreferences preferences) async {
+  try {
+    final response = await client.patch(
+      '/users/me/preferences',
+      body: preferences.toJson(),
+    );
+    return (response.success, response.error);
+  } catch (e) {
+    print(e.toString());
+    return (false, 'An error occured. Please try again later');
+  }
 }

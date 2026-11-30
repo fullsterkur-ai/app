@@ -1,3 +1,5 @@
+import 'package:app/models/user_preferences.dart';
+
 class User {
   User({
     required this.name,
@@ -5,6 +7,7 @@ class User {
     required this.roles,
     this.createdAt,
     this.updatedAt,
+    this.preferences = const UserPreferences(),
   });
 
   final String name;
@@ -12,6 +15,7 @@ class User {
   final List<String> roles;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final UserPreferences? preferences;
 
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
@@ -20,6 +24,18 @@ class User {
       roles: List<String>.from(json['roles']),
       createdAt: DateTime.parse(json['createdAt']),
       updatedAt: DateTime.parse(json['updatedAt']),
+      preferences: UserPreferences.fromJson(json['preferences']),
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'email': email,
+      'roles': roles,
+      'createdAt': createdAt?.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String(),
+      'preferences': preferences?.toJson(),
+    };
   }
 }

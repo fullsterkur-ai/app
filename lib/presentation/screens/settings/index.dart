@@ -86,7 +86,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SettingsContainer(
             optionLinks: {
               'Language': '/settings/language',
-              'Measurement Units': '',
+              'Measurement Units': '/settings/measurements',
               'Smallest Weight Plate': '',
             },
           ),

@@ -4,6 +4,7 @@ import 'package:app/presentation/screens/components/index.dart';
 import 'package:app/presentation/screens/loading/index.dart';
 import 'package:app/presentation/screens/settings/index.dart';
 import 'package:app/presentation/screens/settings/language.dart';
+import 'package:app/presentation/screens/settings/measurements.dart';
 import 'package:app/presentation/screens/signin/index.dart';
 import 'package:app/presentation/screens/signup/index.dart';
 import 'package:app/presentation/shells/titled_screen/index.dart';
@@ -35,13 +36,20 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/settings',
       builder: (context, state) =>
-          TitledScreenShell(child: SettingsScreen(), title: 'Settings'),
+          const TitledScreenShell(title: 'Settings', child: SettingsScreen()),
       routes: [
         GoRoute(
           path: 'language',
-          builder: (context, state) => TitledScreenShell(
-            child: LanguageSettingsScreen(),
+          builder: (context, state) => const TitledScreenShell(
             title: 'Language Settings',
+            child: LanguageSettingsScreen(),
+          ),
+        ),
+        GoRoute(
+          path: 'measurements',
+          builder: (context, state) => const TitledScreenShell(
+            title: 'Measurement Preferences',
+            child: MeasurementsSettingsScreen(),
           ),
         ),
       ],
