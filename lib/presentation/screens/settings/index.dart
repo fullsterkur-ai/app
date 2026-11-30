@@ -92,10 +92,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Smallest Weight Plate': '',
             },
           ),
-          TertiaryHeading(text: 'Privacy'),
+          // developer note: commented down the following lines as implementing privacy rules (visibility and data usage)
+          // is not possible at this stage. The reasons being complexity and the app itself not having enough features
+          // to support such settings.
+          // todo: Implement these features later.
+          /*TertiaryHeading(text: 'Privacy'),
           const SettingsContainer(
             optionLinks: {'Visibility': '', 'Data Usage': ''},
-          ),
+          ),*/
           TertiaryHeading(text: 'Help'),
           const SettingsContainer(
             optionLinks: {
