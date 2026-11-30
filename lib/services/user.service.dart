@@ -43,3 +43,21 @@ Future<(bool, String?)> updateMyPreferences(UserPreferences preferences) async {
     return (false, 'An error occured. Please try again later');
   }
 }
+
+Future<dynamic> fetchMyGoals() async {
+  final response = await client.get('/users/me/goals');
+  return response.apiResponseBody;
+}
+
+Future<(bool, String?)> updateMyGoals(String focus, int experienceLevel) async {
+  try {
+    final response = await client.put(
+      '/users/me/goals',
+      body: {'focus': focus, 'experienceLevel': experienceLevel},
+    );
+    return (response.success, response.error);
+  } catch (e) {
+    print(e.toString());
+    return (false, 'An error occured. Please try again later');
+  }
+}

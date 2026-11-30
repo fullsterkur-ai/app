@@ -81,7 +81,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           TertiaryHeading(text: 'Training'),
-          const SettingsContainer(optionLinks: {'Goals and Experience': ''}),
+          const SettingsContainer(
+            optionLinks: {'Goals and Experience': '/settings/goals'},
+          ),
           TertiaryHeading(text: 'Preferences'),
           const SettingsContainer(
             optionLinks: {

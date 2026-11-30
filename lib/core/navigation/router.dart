@@ -2,6 +2,7 @@ import 'package:app/core/clients/secure_storage.dart';
 import 'package:app/core/navigation/app_shell_route.dart';
 import 'package:app/presentation/screens/components/index.dart';
 import 'package:app/presentation/screens/loading/index.dart';
+import 'package:app/presentation/screens/settings/goals.dart';
 import 'package:app/presentation/screens/settings/index.dart';
 import 'package:app/presentation/screens/settings/language.dart';
 import 'package:app/presentation/screens/settings/measurements.dart';
@@ -50,6 +51,13 @@ final GoRouter appRouter = GoRouter(
           builder: (context, state) => const TitledScreenShell(
             title: 'Measurement Preferences',
             child: MeasurementsSettingsScreen(),
+          ),
+        ),
+        GoRoute(
+          path: 'goals',
+          builder: (context, state) => const TitledScreenShell(
+            title: 'Goals and Experience',
+            child: GoalsSettingsScreen(),
           ),
         ),
       ],
