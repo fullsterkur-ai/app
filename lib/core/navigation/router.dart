@@ -2,10 +2,13 @@ import 'package:app/core/clients/secure_storage.dart';
 import 'package:app/core/navigation/app_shell_route.dart';
 import 'package:app/presentation/screens/components/index.dart';
 import 'package:app/presentation/screens/loading/index.dart';
+import 'package:app/presentation/screens/settings/faq.dart';
 import 'package:app/presentation/screens/settings/goals.dart';
 import 'package:app/presentation/screens/settings/index.dart';
 import 'package:app/presentation/screens/settings/language.dart';
 import 'package:app/presentation/screens/settings/measurements.dart';
+import 'package:app/presentation/screens/settings/privacy_policy.dart';
+import 'package:app/presentation/screens/settings/terms.dart';
 import 'package:app/presentation/screens/signin/index.dart';
 import 'package:app/presentation/screens/signup/index.dart';
 import 'package:app/presentation/shells/titled_screen/index.dart';
@@ -58,6 +61,25 @@ final GoRouter appRouter = GoRouter(
           builder: (context, state) => const TitledScreenShell(
             title: 'Goals and Experience',
             child: GoalsSettingsScreen(),
+          ),
+        ),
+        GoRoute(
+          path: 'terms',
+          builder: (context, state) => const TitledScreenShell(
+            title: 'Terms and Conditions',
+            child: TermsScreen(),
+          ),
+        ),
+        GoRoute(
+          path: 'faq',
+          builder: (context, state) =>
+              const TitledScreenShell(title: 'FAQ', child: FAQScreen()),
+        ),
+        GoRoute(
+          path: 'privacy-policy',
+          builder: (context, state) => const TitledScreenShell(
+            title: 'Privacy Policy',
+            child: PrivacyPolicyScreen(),
           ),
         ),
       ],

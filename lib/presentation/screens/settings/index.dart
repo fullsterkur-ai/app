@@ -103,9 +103,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TertiaryHeading(text: 'Help'),
           const SettingsContainer(
             optionLinks: {
-              'FAQ (Frequently Asked Questions)': '',
-              'Terms and Conditions': '',
-              'Privacy Policy': '',
+              'FAQ (Frequently Asked Questions)': '/settings/faq',
+              'Terms and Conditions': '/settings/terms',
+              'Privacy Policy': '/settings/privacy-policy',
             },
           ),
           Button(
