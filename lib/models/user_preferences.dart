@@ -48,14 +48,22 @@ class MeasurementPreferences {
 }
 
 class UserPreferences {
-  const UserPreferences({this.language, this.measurements});
+  const UserPreferences({
+    this.language,
+    this.measurements,
+    this.minimumWeightIncrement,
+  });
 
   final LanguagePreference? language;
   final MeasurementPreferences? measurements;
+  final double? minimumWeightIncrement;
 
   factory fromJson(Map<String, dynamic> json) {
     return UserPreferences(
       language: LanguagePreference.values.byName(json['language']),
+      minimumWeightIncrement: double.tryParse(
+        json['minimumWeightIncrement'].toString(),
+      ),
       measurements: MeasurementPreferences.fromJson(json['measurements']),
     );
   }
@@ -64,6 +72,8 @@ class UserPreferences {
     return {
       if (language != null) 'language': language?.name,
       if (measurements != null) 'measurements': measurements?.toJson(),
+      if (minimumWeightIncrement != null)
+        'minimumWeightIncrement': minimumWeightIncrement,
     };
   }
 }

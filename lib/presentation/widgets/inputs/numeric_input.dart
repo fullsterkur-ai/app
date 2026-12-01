@@ -38,26 +38,44 @@ class _NumericInputState extends State<NumericInput> {
     }
   }
 
+  void _normalizeController() {
+    final initialValue = widget.inputProperties.initialValue;
+    final controller = widget.inputProperties.controller;
+
+    if (controller == null) return;
+
+    final value = (initialValue ?? controller.text).toString().replaceAll(
+      RegExp(r'[^-\d.]'),
+      '',
+    );
+
+    final normalized = value.isEmpty ? '0' : value;
+
+    if (controller.text != normalized) {
+      controller.text = normalized;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _normalizeController();
+  }
+
+  @override
+  void didUpdateWidget(covariant NumericInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.inputProperties.initialValue !=
+            widget.inputProperties.initialValue ||
+        oldWidget.inputProperties.controller !=
+            widget.inputProperties.controller) {
+      _normalizeController();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final initialValue = widget.inputProperties.initialValue;
-    final existingController = widget.inputProperties.controller;
-
-    final controller =
-        existingController ??
-        TextEditingController(text: initialValue?.toString() ?? '0');
-
-    if (initialValue != null) {
-      controller.text = initialValue.toString().replaceAll(
-        RegExp(r'[^-\d.]'),
-        '',
-      );
-    } else {
-      controller.text = controller.text.replaceAll(RegExp(r'[^-\d.]'), '');
-    }
-
-    if (controller.text.isEmpty) controller.text = '0';
-
     return Input(
       keyboardType: const TextInputType.numberWithOptions(),
       inputProperties: widget.inputProperties,

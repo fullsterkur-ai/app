@@ -89,7 +89,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             optionLinks: {
               'Language': '/settings/language',
               'Measurement Units': '/settings/measurements',
-              'Smallest Weight Plate': '',
+              'Smallest Weight Plate': '/settings/plates',
             },
           ),
           // developer note: commented down the following lines as implementing privacy rules (visibility and data usage)
