@@ -195,7 +195,10 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                         ),
                       ),
                       Divider(color: AppColor.fonts.secondary, thickness: 0.2),
-                      TappableField(name: 'Change password'),
+                      const TappableField(
+                        name: 'Change password',
+                        destination: '/settings/account/password',
+                      ),
                     ],
                   ),
                 ),

@@ -22,6 +22,18 @@ Future<(bool, String?)> login(String email, String password) async {
   }
 }
 
+Future<(bool, String?)> updatePassword(String password) async {
+  try {
+    final response = await client.patch(
+      '/auth/password',
+      body: {'password': password},
+    );
+    return (response.success, response.error);
+  } catch (e) {
+    return (false, 'An error occured, please try again later');
+  }
+}
+
 Future<void> logout() async {
   await SecureStorage.instance.removeToken();
 }

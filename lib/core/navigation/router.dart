@@ -8,6 +8,7 @@ import 'package:app/presentation/screens/settings/goals.dart';
 import 'package:app/presentation/screens/settings/index.dart';
 import 'package:app/presentation/screens/settings/language.dart';
 import 'package:app/presentation/screens/settings/measurements.dart';
+import 'package:app/presentation/screens/settings/password.dart';
 import 'package:app/presentation/screens/settings/plates.dart';
 import 'package:app/presentation/screens/settings/privacy_policy.dart';
 import 'package:app/presentation/screens/settings/terms.dart';
@@ -49,6 +50,13 @@ final GoRouter appRouter = GoRouter(
           builder: (context, state) => const TitledScreenShell(
             title: 'Account settings',
             child: AccountSettingsScreen(),
+          ),
+        ),
+        GoRoute(
+          path: 'account/password',
+          builder: (context, state) => const TitledScreenShell(
+            title: 'Change password',
+            child: AccountPasswordSettingScreen(),
           ),
         ),
         GoRoute(
