@@ -40,40 +40,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
               builder: (context, snapshot) {
                 if (snapshot.data != null) {
                   final user = snapshot.data!;
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        spacing: 20,
-                        children: [
-                          ProfilePicture(user, size: 40),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 4,
+                  return GestureDetector(
+                    onTap: () => context.push('/settings/account'),
+                    child: Column(
+                      children: [
+                        MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                user.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              Row(
+                                spacing: 20,
+                                children: [
+                                  ProfilePicture(user, size: 40),
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    spacing: 4,
+                                    children: [
+                                      Text(
+                                        user.name,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(user.email),
+                                      Text(
+                                        'Member since ${user.createdAt?.toLocal().toString().split(' ').first ?? ''}',
+                                        style: TextStyle(
+                                          color: AppColor.fonts.secondary,
+                                          fontWeight: FontWeight.w100,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
-                              Text(user.email),
-                              Text(
-                                'Member since ${user.createdAt?.toLocal().toString().split(' ').first ?? ''}',
-                                style: TextStyle(
-                                  color: AppColor.fonts.secondary,
-                                  fontWeight: FontWeight.w100,
-                                ),
+                              Icon(
+                                LucideIcons.chevron_right,
+                                color: AppColor.fonts.primary,
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                      Icon(
-                        LucideIcons.chevron_right,
-                        color: AppColor.fonts.primary,
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   );
                 }
                 return const Text('Loading...');

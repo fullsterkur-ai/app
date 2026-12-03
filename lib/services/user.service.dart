@@ -23,6 +23,16 @@ Future<User> fetchMe() async {
   return u;
 }
 
+Future<(bool, String?)> updateMe(String field, dynamic value) async {
+  try {
+    final response = await client.patch('/users/me', body: {field: value});
+    return (response.success, response.error);
+  } catch (e) {
+    print(e.toString());
+    return (false, 'An error occured. Please try again later');
+  }
+}
+
 Future<UserPreferences> fetchMyPreferences() async {
   final response = await client.get('/users/me/preferences');
   final preferences = UserPreferences.fromJson(

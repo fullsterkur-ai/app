@@ -1,7 +1,7 @@
 import 'package:app/core/constants/theme/colors.dart';
+import 'package:app/presentation/screens/settings/widgets/tappable_field.dart';
 import 'package:app/presentation/widgets/container.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 
 class SettingsContainer extends StatelessWidget {
@@ -19,19 +19,7 @@ class SettingsContainer extends StatelessWidget {
             onTap: () => context.push(value),
             child: Column(
               children: [
-                MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(key),
-                      Icon(
-                        LucideIcons.chevron_right,
-                        color: AppColor.fonts.primary,
-                      ),
-                    ],
-                  ),
-                ),
+                TappableField(destination: value, name: key),
                 if (index < optionLinks.entries.length - 1)
                   Divider(color: AppColor.fonts.secondary, thickness: 0.2),
               ],

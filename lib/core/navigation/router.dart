@@ -2,6 +2,7 @@ import 'package:app/core/clients/secure_storage.dart';
 import 'package:app/core/navigation/app_shell_route.dart';
 import 'package:app/presentation/screens/components/index.dart';
 import 'package:app/presentation/screens/loading/index.dart';
+import 'package:app/presentation/screens/settings/account.dart';
 import 'package:app/presentation/screens/settings/faq.dart';
 import 'package:app/presentation/screens/settings/goals.dart';
 import 'package:app/presentation/screens/settings/index.dart';
@@ -43,6 +44,13 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) =>
           const TitledScreenShell(title: 'Settings', child: SettingsScreen()),
       routes: [
+        GoRoute(
+          path: 'account',
+          builder: (context, state) => const TitledScreenShell(
+            title: 'Account settings',
+            child: AccountSettingsScreen(),
+          ),
+        ),
         GoRoute(
           path: 'language',
           builder: (context, state) => const TitledScreenShell(
