@@ -31,7 +31,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     bool success = false;
     String? err;
 
-    (success, err) = await updateMe(field, value.toString());
+    (success, err) = await updateMe({field: value.toString()});
 
     if (!success) {
       return showNotification(
@@ -186,7 +186,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                       Divider(color: AppColor.fonts.secondary, thickness: 0.2),
                       TappableField(
                         name: 'Gender',
-                        value: capitalizeFirstLetter(user.gender ?? 'other'),
+                        value: capitalizeFirstLetter(user.gender?.name ?? 'other'),
                         action: () => handleField(
                           'gender',
                           'select',
