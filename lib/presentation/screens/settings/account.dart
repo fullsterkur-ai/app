@@ -192,7 +192,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                         action: () => handleField(
                           'gender',
                           'select',
-                          user.gender,
+                          user.gender?.name ?? 'other',
                           options: ['male', 'female', 'other'],
                         ),
                       ),
