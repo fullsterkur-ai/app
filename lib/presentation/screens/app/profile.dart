@@ -17,7 +17,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsetsGeometry.symmetric(vertical: 40, horizontal: 20),
+      padding: const EdgeInsetsGeometry.symmetric(vertical: 40, horizontal: 20),
       child: FutureBuilder<User>(
         future: user,
         builder: (context, snapshot) {
