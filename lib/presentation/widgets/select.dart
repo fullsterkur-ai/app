@@ -178,7 +178,6 @@ class _AppSelectFieldState extends State<AppSelectField> {
             ),
           ),
         ),
-        const SizedBox(height: 20),
       ],
     );
   }
