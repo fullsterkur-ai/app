@@ -28,7 +28,7 @@ class _OnboardingUserDetailsState extends State<OnboardingUserDetails> {
   final _weightController = TextEditingController();
   final _heightController = TextEditingController();
 
-  String _gender = 'Male';
+  String _gender = 'Other';
   String _experience = UserExperienceLevel.novice.label;
   String _focus = UserFocus.health.name;
 
