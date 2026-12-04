@@ -19,4 +19,8 @@ class SecureStorage {
   Future<void> saveToken(String token) async {
     await _storage.write(key: 'token', value: token);
   }
+
+  Future<void> removeToken() async {
+    await _storage.write(key: 'token', value: null);
+  }
 }
