@@ -1,8 +1,12 @@
 import 'dart:ui';
 
 import 'package:app/core/constants/theme/colors.dart';
+import 'package:app/presentation/screens/onboarding/widgets/preferences.dart';
+import 'package:app/presentation/screens/onboarding/widgets/training.dart';
+import 'package:app/presentation/screens/onboarding/widgets/user_details.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -84,16 +88,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       },
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsetsGeometry.only(top: 30),
-                    child: PageView(
-                      controller: _controller,
-                      scrollDirection: Axis.horizontal,
-                      children: const [
-                        Center(child: Text('page 1')),
-                        Center(child: Text('page 2')),
-                        Center(child: Text('page 3')),
-                      ],
+                  ChangeNotifierProvider(
+                    create: (_) => ValueNotifier<Map<String, dynamic>>({}),
+                    child: Padding(
+                      padding: const EdgeInsetsGeometry.only(top: 30),
+                      child: PageView(
+                        controller: _controller,
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          Padding(
+                            padding: EdgeInsetsGeometry.symmetric(
+                              horizontal: 6,
+                            ),
+                            child: OnboardingPreferences(
+                              pageController: _controller,
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsetsGeometry.symmetric(
+                              horizontal: 6,
+                            ),
+                            child: OnboardingUserDetails(
+                              pageController: _controller,
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsetsGeometry.symmetric(
+                              horizontal: 6,
+                            ),
+                            child: OnboardingTraining(
+                              pageController: _controller,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],

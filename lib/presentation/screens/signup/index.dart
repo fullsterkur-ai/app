@@ -65,7 +65,7 @@ class _SignupScreenState extends State<SignupScreen> {
         title: err ?? 'An error occured',
         type: ToastificationType.error,
       );
-    context.go('app');
+    context.go('onboarding');
   }
 
   @override

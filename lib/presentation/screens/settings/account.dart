@@ -186,7 +186,9 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                       Divider(color: AppColor.fonts.secondary, thickness: 0.2),
                       TappableField(
                         name: 'Gender',
-                        value: capitalizeFirstLetter(user.gender?.name ?? 'other'),
+                        value: capitalizeFirstLetter(
+                          user.gender?.name ?? 'other',
+                        ),
                         action: () => handleField(
                           'gender',
                           'select',
