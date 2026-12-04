@@ -17,7 +17,7 @@ class AppShell extends StatelessWidget {
             if (kIsWeb) Webnavbar(),
             if (!kIsWeb) Header(),
             Expanded(child: child),
-            if (!kIsWeb) NavBar(),
+            if (!kIsWeb) const NavBar(),
           ],
         ),
       ),
