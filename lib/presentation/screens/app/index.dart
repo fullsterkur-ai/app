@@ -8,6 +8,18 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../diary/common.dart';
 import '../diary/hydration.dart';
 
+String homeGreeting(DateTime time, String? name) {
+  final greeting = time.hour < 12
+      ? 'Good morning'
+      : time.hour < 17
+      ? 'Good afternoon'
+      : 'Good evening';
+  final firstName = name?.trim().split(RegExp(r'\s+')).firstOrNull;
+  return firstName == null || firstName.isEmpty
+      ? greeting
+      : '$greeting, $firstName';
+}
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -59,6 +71,7 @@ class HomeScreen extends StatelessWidget {
     }
 
     return DiaryPage([
+      SecondaryHeading(text: homeGreeting(now, diary.displayName)),
       if (diary.data['onboarded'] != true)
         Panel([
           link(
@@ -73,9 +86,8 @@ class HomeScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
-          TertiaryHeading(
-            text: mood == null ? 'How do you feel today?' : 'Feeling $mood',
-          ),
+          TertiaryHeading(text: 'How do you feel today?'),
+          if (mood != null) hint('Feeling ${mood.toLowerCase()}'),
           AppContainer(
             child: _NumericMoodBar(
               selected: mood,

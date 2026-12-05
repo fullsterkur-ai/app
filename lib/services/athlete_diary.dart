@@ -28,6 +28,7 @@ class AthleteDiary extends ChangeNotifier {
   final Future<void> Function(Entry) persist;
   Entry data;
   bool saving = false;
+  String? displayName;
 
   static Future<AthleteDiary> open() async {
     final storage = SecureStorage.instance;
@@ -78,6 +79,7 @@ class AthleteDiary extends ChangeNotifier {
       revision = result.apiResponseBody['revision'] as int;
       await storage.writeDiary(key, jsonEncode(value));
     }, remote);
+    diary.displayName = claims['name'] as String?;
     if (diary.data['planRefreshPending'] == true) {
       try {
         await diary.change({

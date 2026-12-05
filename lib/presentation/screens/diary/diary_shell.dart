@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:app/core/clients/secure_storage.dart';
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/navigation/router.dart';
@@ -9,12 +7,11 @@ import 'package:app/services/athlete_diary.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import 'hydration.dart';
 import 'reminders.dart';
 
 /// Keeps a single [DiaryScope] mounted above the root router for the entire app
 /// lifecycle, overlays a non-invasive notification bell right next to Seniru's
-/// untouched Settings icon in the root header, and surfaces live reminder popups.
+/// Settings icon in the root header. Reminders open only when the bell is tapped.
 class DiaryHost extends StatefulWidget {
   const DiaryHost({super.key, required this.child});
 
@@ -32,22 +29,16 @@ class _DiaryHostState extends State<DiaryHost> {
   Future<void>? _inFlight;
   bool _loading = false;
   Object? _error;
-  Timer? _reminderClock;
-  final Set<String> _dismissedPopups = {};
 
   @override
   void initState() {
     super.initState();
     appRouter.routerDelegate.addListener(_onRouteChanged);
-    _reminderClock = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
-    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncForCurrentRoute());
   }
 
   @override
   void dispose() {
-    _reminderClock?.cancel();
     appRouter.routerDelegate.removeListener(_onRouteChanged);
     super.dispose();
   }
@@ -91,7 +82,6 @@ class _DiaryHostState extends State<DiaryHost> {
           _loadedToken = null;
           _error = null;
           _loading = false;
-          _dismissedPopups.clear();
         });
       }
       return;
@@ -181,23 +171,6 @@ class _DiaryHostState extends State<DiaryHost> {
     appRouter.go('/signin');
   }
 
-  Entry? _duePopupReminder() {
-    if (_loadedToken == null) return null;
-    final now = DateTime.now();
-    for (final r in _diary.entries('reminders')) {
-      if (r['status'] != 'Pending') continue;
-      final id = r['id']?.toString() ?? '';
-      if (id.isEmpty || _dismissedPopups.contains(id)) continue;
-      final t = DateTime.tryParse(r['time']?.toString() ?? '')?.toLocal();
-      if (t == null) continue;
-      final diffMin = t.difference(now).inMinutes;
-      if (diffMin >= -20 && diffMin <= 15) {
-        return r;
-      }
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
     final location = _currentLocation();
@@ -213,11 +186,18 @@ class _DiaryHostState extends State<DiaryHost> {
       child: AnimatedBuilder(
         animation: _diary,
         builder: (context, _) {
-          final pendingCount = _diary
-              .entries('reminders')
-              .where((r) => r['status'] == 'Pending')
-              .length;
-          final dueReminder = onAuthenticatedRoute ? _duePopupReminder() : null;
+          final muted = _diary.data['remindersMuted'] == true;
+          final hasPending =
+              !muted &&
+              _diary.entries('reminders').any((r) {
+                final time = DateTime.tryParse(r['time']?.toString() ?? '');
+                final end = DateTime.tryParse(r['windowEnd']?.toString() ?? '');
+                final now = DateTime.now();
+                return r['status'] == 'Pending' &&
+                    time != null &&
+                    !time.isAfter(now) &&
+                    (end == null || end.isAfter(now));
+              });
           final topInset = MediaQuery.paddingOf(context).top;
 
           return Scaffold(
@@ -228,7 +208,7 @@ class _DiaryHostState extends State<DiaryHost> {
               children: [
                 widget.child,
 
-                // Non-invasive Bell icon overlaid next to Seniru's untouched Settings icon
+                // Calm Bell icon overlaid next to Seniru's untouched Settings icon
                 if (showBell && !showLoading && !showError)
                   Positioned(
                     top: topInset + 13,
@@ -254,129 +234,27 @@ class _DiaryHostState extends State<DiaryHost> {
                             clipBehavior: Clip.none,
                             children: [
                               Icon(
-                                Icons.notifications_rounded,
+                                muted
+                                    ? Icons.notifications_off_outlined
+                                    : Icons.notifications_none_rounded,
                                 color: AppColor.fonts.primary,
                                 size: 24,
                               ),
-                              if (pendingCount > 0)
+                              if (hasPending)
                                 Positioned(
-                                  right: -3,
-                                  top: -3,
+                                  right: 1,
+                                  top: 1,
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xffe74c3c),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(
-                                      pendingCount > 9 ? '9+' : '$pendingCount',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w800,
-                                      ),
+                                    width: 8,
+                                    height: 8,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xff52c4ff),
+                                      shape: BoxShape.circle,
                                     ),
                                   ),
                                 ),
                             ],
                           ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                // Live in-app reminder popup toast when a pending reminder is due
-                if (dueReminder != null && !showLoading && !showError)
-                  Positioned(
-                    top: topInset + 64,
-                    left: 14,
-                    right: 14,
-                    child: Material(
-                      color: AppColor.secondary,
-                      elevation: 10,
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: AppColor.primary,
-                            width: 1.4,
-                          ),
-                        ),
-                        child: Row(
-                          spacing: 10,
-                          children: [
-                            Icon(
-                              dueReminder['kind'] == 'Food'
-                                  ? Icons.restaurant_rounded
-                                  : Icons.water_drop_rounded,
-                              color: AppColor.primary,
-                              size: 22,
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                spacing: 2,
-                                children: [
-                                  const Text(
-                                    'Reminder',
-                                    style: TextStyle(
-                                      color: Color(0xff7ec8ff),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Text(
-                                    dueReminder['text']?.toString() ?? '',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                final id = dueReminder['id']?.toString() ?? '';
-                                setState(() => _dismissedPopups.add(id));
-                                final navCtx = appRouter
-                                    .routerDelegate
-                                    .navigatorKey
-                                    .currentContext;
-                                if (dueReminder['kind'] == 'Hydration' &&
-                                    navCtx != null) {
-                                  quickDrink(navCtx);
-                                } else if (dueReminder['kind'] == 'Sleep') {
-                                  appRouter.push('/app/sleep');
-                                } else {
-                                  appRouter.push('/app/add-food');
-                                }
-                              },
-                              child: const Text('Take'),
-                            ),
-                            GestureDetector(
-                              onTap: () {
-                                final id = dueReminder['id']?.toString() ?? '';
-                                setState(() => _dismissedPopups.add(id));
-                              },
-                              child: Icon(
-                                Icons.close_rounded,
-                                size: 18,
-                                color: AppColor.fonts.secondary,
-                              ),
-                            ),
-                          ],
                         ),
                       ),
                     ),

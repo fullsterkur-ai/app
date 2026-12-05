@@ -30,10 +30,18 @@ class DiaryPlatform {
       await channel.invokeMethod('sync', {
         'rows': [
           for (final e in reminders)
-            if (data['notifications'] == true && e['status'] == 'Pending')
+            if (data['notifications'] == true &&
+                data['remindersMuted'] != true &&
+                e['status'] == 'Pending' &&
+                DateTime.tryParse(e['time']?.toString() ?? '')
+                        ?.isAfter(DateTime.now()) ==
+                    true)
               {
                 'id': e['id'],
                 'title': e['text'],
+                'slot': e['postponed'] == true
+                    ? e['time']
+                    : (e['scheduled'] ?? e['time']),
                 'at': DateTime.parse(e['time']).millisecondsSinceEpoch,
               },
         ],

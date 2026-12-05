@@ -73,3 +73,11 @@ flutter run -d [device_id] --dart-define-from-file config.json
 - [DEVELOPMENT.md](https://github.com/fullsterkur-ai/J26-SE-342/blob/main/DEVELOPMENT.md): coding conventions and branching/merging strategy
 
 <p align="right">(<a href="#mobile">back to top</a>)</p>
+
+
+## Contribution workflow
+
+Follow [Best Practices for Git Branching](https://medium.com/@sambhav18/best-practices-for-git-branching-0af90c1faf37).
+Use short-lived `feature/<purpose>` or `bugfix/<purpose>` branches from the team's integration branch. Reserve `hotfix/<purpose>` for production emergencies and `release/<version>` for release preparation.
+
+Keep commits focused and use descriptive `feat:`, `fix:`, or `chore:` messages. Open a pull request describing the problem, resulting behavior, and validation. Merge after review and passing CI, then remove the merged branch. Keep existing user records and source datasets intact unless a migration is explicitly part of the change.

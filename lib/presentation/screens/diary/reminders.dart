@@ -58,21 +58,32 @@ class _RemindersState extends State<Reminders> {
     final diary = DiaryScope.of(c);
     final rows = [...diary.entries('reminders')]
       ..sort((a, b) => entryTime(a).compareTo(entryTime(b)));
-    final pending = rows.where((e) => e['status'] == 'Pending').toList();
     final now = DateTime.now();
+    final pending = rows.where((e) {
+      final end = DateTime.tryParse(e['windowEnd']?.toString() ?? '');
+      return e['status'] == 'Pending' && (end == null || end.isAfter(now));
+    }).toList();
     final actionNeeded = pending
         .where((e) => !entryTime(e).isAfter(now.add(const Duration(hours: 4))))
         .toList();
     final upcoming = pending
         .where((e) => entryTime(e).isAfter(now.add(const Duration(hours: 4))))
         .toList();
-    final shown = _tab == 0
-        ? (actionNeeded.isNotEmpty ? actionNeeded : pending)
-        : (upcoming.isNotEmpty ? upcoming : rows);
+    final shown = _tab == 0 ? actionNeeded : upcoming;
 
     return DiaryPage(
       [
-        // Image 12 segmented toggle: Action Needed | Upcoming Schedule
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Mute reminders'),
+          subtitle: hint('Keep reminders here without device alerts.'),
+          value: diary.data['remindersMuted'] == true,
+          onChanged: diary.saving
+              ? null
+              : (muted) =>
+                    save(c, () => diary.change({'remindersMuted': muted})),
+        ),
+        // Action Needed | Upcoming Schedule
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
@@ -204,9 +215,13 @@ class _RemindersState extends State<Reminders> {
                     onPressed: diary.saving
                         ? null
                         : () => _takeReminder(c, diary, e),
-                    child: const Text(
-                      'Take It Now',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    child: Text(
+                      isFood
+                          ? 'Log food'
+                          : e['kind'] == 'Sleep'
+                          ? 'Log sleep'
+                          : 'Log drink',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),

@@ -581,8 +581,12 @@ class _NutritionState extends State<NutritionScreen> {
                   ],
                 ),
               ),
-              onDismissed: (_) =>
-                  save(c, () => diary.replace('foods', e, null)),
+              confirmDismiss: (_) async {
+                if (diary.saving) return false;
+                await save(c, () => diary.replace('foods', e, null));
+                // Persistence removes the row; do not dismiss it while saving.
+                return false;
+              },
               child: link(
                 e['name'],
                 Icons.restaurant,
@@ -1035,8 +1039,10 @@ class _FoodPickerState extends State<FoodPicker> {
     setState(() {
       results = [];
       problem = null;
-      loading = true;
+      loading = q.isNotEmpty || category != null;
     });
+    if (q.isEmpty && category == null) return;
+    final selectedCategory = category;
     debounce = Timer(Duration(milliseconds: initial ? 10 : 250), () async {
       try {
         client ??= ApiClient();
@@ -1044,7 +1050,7 @@ class _FoodPickerState extends State<FoodPicker> {
           path: '/environment-nutrition/foods',
           queryParameters: {
             if (q.isNotEmpty) 'q': q,
-            if (category != null) 'category': category!,
+            'category': ?selectedCategory,
           },
         );
         final r = await client!.get(uri.toString());
@@ -1060,9 +1066,7 @@ class _FoodPickerState extends State<FoodPicker> {
         if (mounted && id == revision) {
           setState(() {
             loading = false;
-            if (!initial) {
-              problem = 'Could not load foods right now. You can still type any meal above and save its weight.';
-            }
+            problem = 'Could not load foods right now. You can still type any meal above and save its weight.';
           });
         }
       }
@@ -1147,77 +1151,9 @@ class _FoodPickerState extends State<FoodPicker> {
           onChanged: (_) => search(),
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.search),
-            labelText: 'Search food or meal...',
+            hintText: 'Search for a meal',
           ),
         ),
-        if (query.text.trim().isEmpty && selected == null)
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.25,
-            children: [
-              for (final item in const [
-                (
-                  'Rice & Curry',
-                  'Rice',
-                  'assets/images/nutrition/rice_curry.jpg',
-                ),
-                (
-                  'String Hoppers',
-                  'String hoppers',
-                  'assets/images/nutrition/string_hoppers.jpg',
-                ),
-                (
-                  'Banana & Oats',
-                  'Oats',
-                  'assets/images/nutrition/banana_oats.jpg',
-                ),
-                (
-                  'Chicken & Rice',
-                  'Chicken breast',
-                  'assets/images/nutrition/chicken_rice.jpg',
-                ),
-              ])
-                GestureDetector(
-                  onTap: () {
-                    query.text = item.$2;
-                    search();
-                  },
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      color: AppColor.secondary,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: Image.asset(item.$3, fit: BoxFit.cover),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
-                            ),
-                            child: Text(
-                              item.$1,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -1494,13 +1430,15 @@ class _FoodPickerState extends State<FoodPicker> {
           ),
         TertiaryHeading(
           text: query.text.trim().isEmpty && category == null
-              ? 'Common foods'
+              ? 'Find a food'
               : 'Matching foods',
         ),
         if (loading)
           const LinearProgressIndicator()
         else if (problem != null)
           hint(problem!)
+        else if (query.text.trim().isEmpty && category == null)
+          hint('Search for a food or choose a category to see matching foods.')
         else if (results.isEmpty)
           hint('No matching food found — tap above to log your custom meal.'),
         if (results.isNotEmpty)

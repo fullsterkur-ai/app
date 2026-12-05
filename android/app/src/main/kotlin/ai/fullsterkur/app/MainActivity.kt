@@ -48,7 +48,12 @@ class MainActivity : FlutterActivity() {
                     for (row in rows) {
                         val key = row["id"].toString()
                         val time = (row["at"] as Number).toLong()
-                        if (time > System.currentTimeMillis()) alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, ReminderReceiver.intent(this, key, row["title"].toString()))
+                        val slot = row["slot"].toString()
+                        if (time > System.currentTimeMillis() && prefs.getString("delivered:$key", null) != slot) {
+                            alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, ReminderReceiver.intent(this, key, row["title"].toString(), slot))
+                        } else {
+                            alarm.cancel(ReminderReceiver.intent(this, key, ""))
+                        }
                     }
                     prefs.edit().putStringSet("ids", nextIds).apply()
                     result.success(true)
@@ -91,18 +96,24 @@ class MainActivity : FlutterActivity() {
 
 class ReminderReceiver : BroadcastReceiver() {
     companion object {
-        fun intent(context: Context, key: String, text: String): PendingIntent {
-            val intent = Intent(context, ReminderReceiver::class.java).setAction(key).putExtra("title", text)
+        fun intent(context: Context, key: String, text: String, slot: String = ""): PendingIntent {
+            val intent = Intent(context, ReminderReceiver::class.java).setAction(key).putExtra("title", text).putExtra("slot", slot)
             return PendingIntent.getBroadcast(context, key.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
     }
     override fun onReceive(context: Context, intent: Intent) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val channel = "athlete_reminders"
-        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, "Training reminders", NotificationManager.IMPORTANCE_DEFAULT))
+        val key = intent.action ?: return
+        val slot = intent.getStringExtra("slot") ?: return
+        val prefs = context.getSharedPreferences("diary_alarms", Context.MODE_PRIVATE)
+        if (prefs.getString("delivered:$key", null) == slot) return
+        if (!manager.areNotificationsEnabled()) return
+        val channel = "athlete_reminders_quiet"
+        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, "Training reminders", NotificationManager.IMPORTANCE_LOW))
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, channel) else Notification.Builder(context)
         val launch = Intent(context, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val tap = PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        manager.notify(intent.action.hashCode(), builder.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle("Fullsterkur").setContentText(intent.getStringExtra("title")).setContentIntent(tap).setAutoCancel(true).build())
+        manager.notify(key.hashCode(), builder.setOnlyAlertOnce(true).setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle("Fullsterkur").setContentText(intent.getStringExtra("title")).setContentIntent(tap).setAutoCancel(true).build())
+        prefs.edit().putString("delivered:$key", slot).apply()
     }
 }

@@ -3,7 +3,6 @@ import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/presentation/widgets/container.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
 
 class FAQScreen extends StatelessWidget {
   const FAQScreen({super.key});
@@ -147,6 +146,53 @@ class FAQScreen extends StatelessWidget {
                   'No. The application is intended as a supplementary '
                   'fitness tool and should not replace qualified coaches, '
                   'healthcare professionals, or registered dietitians.',
+            ),
+          ]),
+          _section('Nutrition, Hydration & Environment', const [
+            _FAQItem(
+              question: 'How are Before, During, and After workout nutrition plans calculated?',
+              answer:
+                  'Nutrition and fluid targets adapt to your workout timing, '
+                  'duration, intensity, body weight, recent sleep, mood, and '
+                  'what you have already eaten or drunk today. Whenever you '
+                  'log a meal or drink, the remaining targets and next-session '
+                  'plan update automatically.',
+            ),
+            _FAQItem(
+              question:
+                  'Can I log local Sri Lankan foods using cups or plates?',
+              answer:
+                  'Type a food name in the search box or choose a category to see matching foods. Search for local staples such as rice and curry, '
+                  'kiribath, string hoppers, pol roti, hoppers, dhal curry, '
+                  'or international foods from USDA and Open Food Facts, then '
+                  'choose a portion by cup, plate, spoon, or grams—or log any '
+                  'custom food by weight.',
+            ),
+            _FAQItem(
+              question: 'How does my gym environment (Indoor AC vs non-AC) affect recommendations?',
+              answer:
+                  'Local weather is used internally to estimate heat and '
+                  'humidity for non-AC and outdoor workouts without needing '
+                  'daily manual input. If you train in an Indoor AC gym, you '
+                  'can adjust your gym temperature whenever it changes.',
+            ),
+            _FAQItem(
+              question: 'How is sleep duration measured?',
+              answer:
+                  'Sleep time is estimated from the bedtime and wake time '
+                  'you log—it is not sensor-measured. Your sleep and morning '
+                  'mood help personalize daily recovery and nutrition cues, '
+                  'and you can edit or swipe to delete entries anytime in '
+                  'Settings → History.',
+            ),
+            _FAQItem(
+              question:
+                  'Can I turn off or limit nutrition and hydration reminders?',
+              answer:
+                  'Yes. Reminders are designed to stay quiet and unobtrusive. '
+                  'You can view them anytime from the header bell icon, snooze '
+                  'with Later, mute them using Mute reminders in the notification center, '
+                  'or disable Device reminders under Settings → Notifications & Reminders.',
             ),
           ]),
         ],
