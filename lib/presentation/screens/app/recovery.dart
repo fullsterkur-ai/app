@@ -725,9 +725,9 @@ class _RecoveryScreenState extends State<RecoveryScreen>
               children: <Widget>[
                 Icon(
                   _isPausedDueToFingerLoss
-                      ? LucideIcons.triangle_alert
+                      ? LucideIcons.triangle_exclamation_point
                       : (_isFingerCoveringLens
-                          ? LucideIcons.fingerprint
+                          ? LucideIcons.fingerprint_pattern
                           : LucideIcons.info),
                   size: 18,
                   color: statusColor,
@@ -1032,7 +1032,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
                 label: 'rMSSD (HRV)',
                 value: result.rmssdMs.toStringAsFixed(1),
                 unit: 'ms',
-                icon: LucideIcons.waves,
+                icon: LucideIcons.audio_waveform,
                 accentColor: AppColor.primary,
                 unitColor: AppColor.fonts.info,
               ),
@@ -1242,7 +1242,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
           spacing: 10,
           children: <Widget>[
             const Icon(
-              LucideIcons.circle_alert,
+              LucideIcons.circle_x,
               color: AppColor.danger,
               size: 20,
             ),
