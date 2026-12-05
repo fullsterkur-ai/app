@@ -1,12 +1,13 @@
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
-import 'package:app/presentation/training/styles/training_styles.dart';
+import 'package:app/presentation/screens/training/styles/training_styles.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
-import 'package:app/presentation/widgets/inputs/numericInput.dart';
-import 'package:app/presentation/widgets/inputs/textInput.dart';
+import 'package:app/presentation/widgets/inputs/numeric_input.dart';
+import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 class NewEmptyWorkoutScreen extends StatefulWidget {
@@ -55,7 +56,7 @@ class _NewEmptyWorkoutScreenState extends State<NewEmptyWorkoutScreen> {
           Align(
             alignment: Alignment.centerLeft,
             child: GestureDetector(
-              onTap: () => Navigator.pop(context),
+              onTap: () => context.pop(),
               child: Padding(
                 padding: EdgeInsets.all(8),
                 child: Icon(

@@ -1,11 +1,13 @@
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
-import 'package:app/presentation/training/styles/training_styles.dart';
+import 'package:app/presentation/screens/training/styles/training_styles.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/utils/notifications.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:app/services/periodization.service.dart';
 
 class CreateProgramScreen extends StatefulWidget {
   const CreateProgramScreen({super.key});
@@ -32,9 +34,9 @@ class _CreateProgramScreenState extends State<CreateProgramScreen> {
           Align(
             alignment: Alignment.centerLeft,
             child: GestureDetector(
-              onTap: () => Navigator.pop(context),
+              onTap: () => context.pop(),
               child: Padding(
-                padding: EdgeInsets.all(8),
+                padding: const EdgeInsets.all(8),
                 child: Icon(
                   LucideIcons.arrow_left,
                   color: AppColor.fonts.primary,
@@ -80,7 +82,7 @@ class _CreateProgramScreenState extends State<CreateProgramScreen> {
           _SelectionField<int>(
             label: 'Program duration (weeks)',
             value: _duration,
-            values: const [4, 6, 8, 10, 12, 16],
+            values: const [4, 6, 8, 10, 12],
             onChanged: (value) => setState(() => _duration = value),
           ),
           _SelectionField<int>(
@@ -95,6 +97,53 @@ class _CreateProgramScreenState extends State<CreateProgramScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _generateProgram() async {
+    final settings = {
+      'athlete_id': 'demo-athlete',
+      'goal': _goal.toLowerCase(),
+      'experience': _level.toLowerCase(),
+      'equipment': _equipment,
+      'days_per_week': _days,
+      'weeks': _duration,
+      'week_number': 1,
+      'exercises_per_session': _exercisesPerSession,
+
+      // No performance target configured.
+      'competition_date': null,
+      'target_exercise': null,
+      'target_metric': null,
+      'current_performance': null,
+      'target_performance': null,
+      'target_load': null,
+      'target_load_unit': null,
+      'performance_unit': null,
+
+      // Demo defaults.
+      'starting_loads_kg': <String, double>{},
+      'fatigue': 3,
+      'performance_declining': false,
+      'simulation_completed_all_sets': true,
+      'simulation_completed_target_reps': true,
+      'simulation_effort': 6,
+      'excluded_exercises': <String>[],
+      'restriction_notes': '',
+    };
+
+    try {
+      final result = await PeriodizationService().generatePlan(settings);
+
+      if (!mounted) return;
+
+      context.pushNamed('generated-schedule', extra: {'schedule': result});
+    } catch (e) {
+      if (!mounted) return;
+
+      debugPrint('Generation error: $e');
+
+      showNotification(context, title: 'Failed to generate program: $e');
+    }
   }
 
   void _showConfiguration() {
@@ -144,10 +193,7 @@ class _CreateProgramScreenState extends State<CreateProgramScreen> {
                         variant: ButtonVariant.primary,
                         onTap: () {
                           Navigator.pop(dialogContext);
-                          showNotification(
-                            context,
-                            title: 'Program generation will be connected to the backend next.',
-                          );
+                          _generateProgram();
                         },
                       ),
                     ),

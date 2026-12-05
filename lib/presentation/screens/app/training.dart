@@ -1,139 +1,174 @@
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
-import 'package:app/presentation/training/screens/create_program_screen.dart';
-import 'package:app/presentation/training/screens/explore_programs_screen.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/container.dart';
 import 'package:app/presentation/widgets/heading.dart';
-import 'package:app/utils/notifications.dart';
 import 'package:flutter/widgets.dart';
-import 'package:app/presentation/training/screens/training_history_screen.dart';
-import 'package:app/presentation/training/screens/new_empty_workout.dart';
+import 'package:app/presentation/screens/training/styles/training_styles.dart';
+import 'package:go_router/go_router.dart';
 
 class TrainingScreen extends StatelessWidget {
-  const TrainingScreen({super.key});
+  const TrainingScreen({super.key, this.schedule});
+
+  final Map<String, dynamic>? schedule;
 
   @override
   Widget build(BuildContext context) {
+    final weeks = _mapList(schedule?['weeks']);
+
+    final firstWeek = weeks.isNotEmpty ? weeks.first : null;
+
+    final sessions = _mapList(firstWeek?['sessions']);
+
+    final todaySession = sessions.isNotEmpty ? sessions.first : null;
+
+    final weekNumber = firstWeek?['week'] ?? 1;
+
+    final dayNumber = todaySession?['day'] ?? 1;
+
     return ColoredBox(
       color: AppColor.background,
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           SecondaryHeading(text: "Today's Training"),
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
 
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SecondaryHeading(text: 'PPL training'),
-              Text(
-                'Week 4 • Day 2',
-                style: TextStyle(
-                  color: AppColor.fonts.secondary,
-                  fontSize: AppFont.normal,
+          if (todaySession == null) ...[
+            const AppContainer(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'You do not have an active training programme yet.',
                 ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 14),
+          ] else ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                SecondaryHeading(text: 'Training Session'),
+                Text(
+                  'Week $weekNumber • Day $dayNumber',
+                  style: TextStyle(
+                    color: AppColor.fonts.secondary,
+                    fontSize: AppFont.normal,
+                  ),
+                ),
+              ],
+            ),
 
-          const SizedBox(height: 12),
-          const AppContainer(child: _TodayWorkoutPreview()),
-          const SizedBox(height: 14),
+            const SizedBox(height: 12),
 
-          Button(
-            text: 'Start training',
-            variant: ButtonVariant.primary,
-            onTap: () => _showNotConnected(context, 'Workout execution'),
-          ),
+            AppContainer(child: _TodayWorkoutPreview(session: todaySession)),
 
-          SizedBox(height: 26),
+            const SizedBox(height: 14),
+
+            Button(
+              text: 'Start training',
+              variant: ButtonVariant.primary,
+              onTap: () {
+                context.pushNamed(
+                  'workout-execution',
+                  extra: {
+                    'schedule': schedule,
+                    'session': todaySession,
+                    'week_number': weekNumber,
+                    'day_number': dayNumber,
+                  },
+                );
+              },
+            ),
+          ],
+
+          const SizedBox(height: 26),
+
           SecondaryHeading(text: 'Quick actions'),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
 
           Button(
             text: 'New empty workout',
             variant: ButtonVariant.secondary,
-            onTap: () => Navigator.of(context).push(
-              PageRouteBuilder<void>(
-                pageBuilder: (_, __, ___) => const NewEmptyWorkoutScreen(),
-              ),
-            ),
+            onTap: () {
+              context.pushNamed('new-workout');
+            },
           ),
+
           const SizedBox(height: 10),
 
           Button(
             text: 'Create program',
             variant: ButtonVariant.secondary,
             onTap: () {
-              Navigator.of(context).push(
-                PageRouteBuilder<void>(
-                  pageBuilder: (_, __, ___) => const CreateProgramScreen(),
-                ),
-              );
+              context.pushNamed('create-program');
             },
           ),
+
           const SizedBox(height: 10),
 
           Button(
             text: 'Explore programs',
             variant: ButtonVariant.secondary,
             onTap: () {
-              Navigator.of(context).push(
-                PageRouteBuilder<void>(
-                  pageBuilder: (_, __, ___) => const ExploreProgramsScreen(),
-                ),
-              );
+              context.pushNamed('explore-programs');
             },
           ),
+
           const SizedBox(height: 10),
 
           Button(
             text: 'Training history',
             variant: ButtonVariant.secondary,
             onTap: () {
-              Navigator.of(context).push(
-                PageRouteBuilder<void>(
-                  pageBuilder: (_, __, ___) => const TrainingHistoryScreen(),
-                ),
-              );
+              context.pushNamed('training-history');
             },
           ),
         ],
       ),
     );
   }
+}
 
-  static void _showNotConnected(BuildContext context, String feature) {
-    showNotification(
-      context,
-      title: '$feature will be connected in a later step.',
-    );
-  }
+List<Map<String, dynamic>> _mapList(dynamic value) {
+  if (value is! List) return [];
+
+  return value
+      .whereType<Map>()
+      .map((item) => Map<String, dynamic>.from(item))
+      .toList();
 }
 
 class _TodayWorkoutPreview extends StatelessWidget {
-  const _TodayWorkoutPreview();
+  const _TodayWorkoutPreview({required this.session});
 
-  static const exercises = [
-    ('Deadlifts', '200 kg'),
-    ('Deadlifts (paused)', '130 kg'),
-    ('Bent-over Row', '100 kg'),
-    ('Back Extensions', '40 kg'),
-    ('Bicep Curls (Dumbbell)', '25 kg'),
-  ];
+  final Map<String, dynamic> session;
 
   @override
   Widget build(BuildContext context) {
+    final exercises = _mapList(session['exercises']);
+
+    if (exercises.isEmpty) {
+      return Text(
+        'No exercises available for this session.',
+        style: TrainingStyles.subtitle,
+      );
+    }
+
     return Column(
-      children: exercises.asMap().entries.map((entry) {
+      children: exercises.map((exercise) {
+        final name = exercise['exercise_name'] ?? 'Exercise';
+
+        final sets = exercise['sets'] ?? '-';
+        final reps = exercise['reps'] ?? '-';
+
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
             children: [
               Expanded(
                 child: Text(
-                  entry.value.$1,
+                  name.toString(),
                   style: TextStyle(
                     color: AppColor.fonts.primary,
                     fontSize: AppFont.normal,
@@ -141,10 +176,11 @@ class _TodayWorkoutPreview extends StatelessWidget {
                 ),
               ),
               Text(
-                entry.value.$2,
+                '$sets × $reps',
                 style: TextStyle(
                   color: AppColor.fonts.primary,
                   fontSize: AppFont.normal,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ],

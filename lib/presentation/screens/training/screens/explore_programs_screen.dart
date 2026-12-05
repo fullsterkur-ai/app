@@ -1,14 +1,15 @@
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
-import 'package:app/presentation/training/widgets/program_card.dart';
-import 'package:app/presentation/training/widgets/program_details_sheet.dart';
+import 'package:app/presentation/screens/training/widgets/program_card.dart';
+import 'package:app/presentation/screens/training/widgets/program_details_sheet.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:app/utils/notifications.dart';
-import 'package:app/presentation/widgets/inputs/textInput.dart';
+import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:go_router/go_router.dart';
 
 class ExploreProgramsScreen extends StatefulWidget {
   const ExploreProgramsScreen({super.key});
@@ -168,7 +169,7 @@ class _ExploreProgramsScreenState extends State<ExploreProgramsScreen> {
           Align(
             alignment: Alignment.centerLeft,
             child: GestureDetector(
-              onTap: () => Navigator.pop(context),
+              onTap: () => context.pop(),
               child: Padding(
                 padding: EdgeInsets.all(8),
                 child: Icon(

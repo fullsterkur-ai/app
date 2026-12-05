@@ -1,7 +1,7 @@
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/presentation/widgets/container.dart';
-import 'package:app/presentation/training/widgets/program_info.dart';
+import 'package:app/presentation/screens/training/widgets/program_info.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
