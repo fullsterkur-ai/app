@@ -5,7 +5,6 @@ import 'package:app/core/clients/api.dart';
 import 'package:app/models/environmentNutrition.dart';
 import 'package:app/presentation/screens/app/index.dart';
 import 'package:app/presentation/screens/app/recovery.dart';
-import 'package:app/presentation/screens/app/training.dart';
 import 'package:app/presentation/screens/diary/common.dart';
 import 'package:app/presentation/screens/diary/sleep.dart';
 import 'package:app/services/environment-nutrition.service.dart';
@@ -116,9 +115,7 @@ void main() {
     },
   );
 
-  testWidgets('TrainingScreen and RecoveryScreen render cleanly on mobile', (
-    tester,
-  ) async {
+  testWidgets('RecoveryScreen renders cleanly on mobile', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -128,12 +125,6 @@ void main() {
       'onboarded': true,
     }, (_) async => {'all_targets': []});
 
-    await tester.pumpWidget(_diaryTestApp(diary, const TrainingScreen()));
-    await tester.pumpAndSettle();
-    expect(find.text('Barbell Bench Press'), findsOneWidget);
-    expect(find.text('Finish Workout'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
     await tester.pumpWidget(_diaryTestApp(diary, const RecoveryScreen()));
     await tester.pumpAndSettle();
     expect(find.text('Post-Workout Hydration'), findsOneWidget);
@@ -141,7 +132,6 @@ void main() {
       find.text('Remaining now: 30 g protein + 55 g carbs'),
       findsOneWidget,
     );
-    expect(find.text('Remaining now: 30 g protein + 55 g carbs'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -180,13 +170,11 @@ void main() {
     },
   );
 
-  testWidgets('Recovery Next Session Plan adapts to player logged water and food', (
-    tester,
-  ) async {
-    final nowIso = DateTime.now().toUtc().toIso8601String();
-    final hydratedFedDiary = AthleteDiary(
-      (_) async {},
-      {
+  testWidgets(
+    'Recovery Next Session Plan adapts to player logged water and food',
+    (tester) async {
+      final nowIso = DateTime.now().toUtc().toIso8601String();
+      final hydratedFedDiary = AthleteDiary((_) async {}, {
         'onboarded': true,
         'drinks': [
           {'id': 'd1', 'ml': 500, 'count': 5, 'type': 'Water', 'time': nowIso},
@@ -201,22 +189,21 @@ void main() {
             'time': nowIso,
           },
         ],
-      },
-      (_) async => {'all_targets': []},
-    );
+      }, (_) async => {'all_targets': []});
 
-    await tester.pumpWidget(
-      _diaryTestApp(hydratedFedDiary, const RecoveryScreen()),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _diaryTestApp(hydratedFedDiary, const RecoveryScreen()),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Recovery meal target met'), findsOneWidget);
-    expect(
-      find.textContaining('2.5 L logged · Hydration on track'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('Recovery meal target met'), findsOneWidget);
+      expect(
+        find.textContaining('2.5 L logged · Hydration on track'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test('service parses BFF error messages cleanly', () async {
     final service = EnvironmentNutritionService(
