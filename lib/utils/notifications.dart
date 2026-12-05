@@ -20,3 +20,44 @@ void showNotification(
     alignment: Alignment.bottomCenter,
   );
 }
+
+void showAppBottomSheet(BuildContext context, {required Widget child}) {
+  showGeneralDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: '',
+    barrierColor: const Color(0x88000000),
+    transitionDuration: const Duration(milliseconds: 250),
+    pageBuilder: (_, __, ___) => const SizedBox.shrink(),
+    transitionBuilder: (context, animation, _, __) {
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 1),
+          end: Offset.zero,
+        ).animate(curved),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MediaQuery.viewInsetsOf(context).bottom + 20,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColor.secondary,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
