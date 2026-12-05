@@ -15,6 +15,7 @@ class _QuickBiteOption {
     required this.proteinPer100g,
     required this.fatPer100g,
     this.isDrink = false,
+    this.isOther = false,
   });
 
   final String label;
@@ -26,6 +27,7 @@ class _QuickBiteOption {
   final double proteinPer100g;
   final double fatPer100g;
   final bool isDrink;
+  final bool isOther;
 }
 
 const _quickBiteOptions = <_QuickBiteOption>[
@@ -92,12 +94,24 @@ const _quickBiteOptions = <_QuickBiteOption>[
     fatPer100g: 0,
     isDrink: true,
   ),
+  _QuickBiteOption(
+    label: 'Other',
+    goodPick: false,
+    feedbackTitle: '',
+    feedbackBody: '',
+    wholeGrams: 150,
+    carbsPer100g: 0,
+    proteinPer100g: 0,
+    fatPer100g: 0,
+    isOther: true,
+  ),
 ];
 
 /// Intra-workout "What are you eating?" bottom sheet with instant Good Pick /
 /// Better Not Right Now feedback.
 Future<String?> openQuickBiteSheet(BuildContext context) async {
   final diary = DiaryScope.of(context);
+  final otherCtrl = TextEditingController();
   var selectedIndex = 0;
   var portionIndex = 2; // 0 = A bite (0.25), 1 = Half (0.5), 2 = Whole (1.0)
   const portionLabels = ['A bite', 'Half', 'Whole'];
@@ -157,6 +171,25 @@ Future<String?> openQuickBiteSheet(BuildContext context) async {
           }
           if (ok && ctx.mounted) {
             Navigator.pop(ctx, option.label);
+          }
+        }
+
+        Future<void> logCustom(String name, double mult) async {
+          final nowIso = DateTime.now().toUtc().toIso8601String();
+          final grams = (pick.wholeGrams * mult).round().toDouble();
+          final ok = await save(
+            ctx,
+            () => diary.add('foods', [
+              {
+                'id': DateTime.now().microsecondsSinceEpoch.toString(),
+                'name': name,
+                'grams': grams,
+                'time': nowIso,
+              },
+            ]),
+          );
+          if (ok && ctx.mounted) {
+            Navigator.pop(ctx, name);
           }
         }
 
@@ -286,7 +319,41 @@ Future<String?> openQuickBiteSheet(BuildContext context) async {
                     ),
                   ],
                 ),
-                if (pick.goodPick) ...[
+                if (pick.isOther) ...[
+                  TextField(
+                    controller: otherCtrl,
+                    onChanged: (_) => update(() {}),
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.restaurant_rounded),
+                      hintText: 'Type what you ate',
+                    ),
+                  ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: diary.saving || otherCtrl.text.trim().isEmpty
+                          ? null
+                          : () => logCustom(otherCtrl.text.trim(), factor),
+                      child: const Text(
+                        'Log it',
+                        style: TextStyle(
+                          fontFamily: 'Rubik',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ),
+                ] else if (pick.goodPick) ...[
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -455,6 +522,7 @@ Future<String?> openQuickBiteSheet(BuildContext context) async {
       },
     ),
   );
+  otherCtrl.dispose();
   return loggedLabel;
 }
 

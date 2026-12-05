@@ -173,14 +173,12 @@ class _RemindersState extends State<Reminders> {
 
   Widget _reminderCard(BuildContext c, AthleteDiary diary, Entry e) {
     final isFood = e['kind'] == 'Food';
-    final accent = isFood ? const Color(0xfff5a623) : AppColor.primary;
     final isPending = e['status'] == 'Pending';
 
     return Container(
       decoration: BoxDecoration(
         color: AppColor.secondary,
         borderRadius: BorderRadius.circular(14),
-        border: Border(left: BorderSide(color: accent, width: 4)),
       ),
       padding: const EdgeInsets.all(14),
       child: Column(

@@ -369,11 +369,8 @@ class _NutritionState extends State<NutritionScreen> {
                   if (planUpdated)
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: AppColor.background,
+                        color: AppColor.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
-                        border: const Border(
-                          left: BorderSide(color: AppColor.primary, width: 3),
-                        ),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -692,9 +689,10 @@ class _NutritionState extends State<NutritionScreen> {
     };
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColor.background,
+        color: severity == 'info'
+            ? AppColor.background
+            : accent.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
-        border: Border(left: BorderSide(color: accent, width: 4)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12),
