@@ -67,7 +67,7 @@ class _OnboardingTrainingState extends State<OnboardingTraining> {
     final updatedContext = onboardingContext.value = {
       ...onboardingContext.value,
       'smallestIncrement':
-          (_selectedWeight == 0 ? _initialWeight : _selectedWeight) / 2,
+          (_selectedWeight == 0 ? _initialWeight : _selectedWeight) * 2,
     };
 
     bool success;
