@@ -162,6 +162,7 @@ class _OnboardingUserDetailsState extends State<OnboardingUserDetails> {
                       controller: _birthdateController,
                     ),
                     mode: CupertinoDatePickerMode.date,
+                    maximumDate: DateTime.now(),
                   ),
                   AppSelectField(
                     label: 'Experience',

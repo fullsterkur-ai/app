@@ -4,7 +4,6 @@ import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 class DateInput extends StatefulWidget {
@@ -14,12 +13,14 @@ class DateInput extends StatefulWidget {
     this.inputFormatters,
     this.prefix,
     required this.mode,
+    this.maximumDate,
   });
 
   final InputProperties inputProperties;
   final List<TextInputFormatter>? inputFormatters;
   final Widget? prefix;
   final CupertinoDatePickerMode mode;
+  final DateTime? maximumDate;
 
   @override
   State<StatefulWidget> createState() => _DateInputState();
@@ -35,7 +36,12 @@ class _DateInputState extends State<DateInput> {
   }
 
   void openDatePicker() {
-    DateTime picked = _selected ?? DateTime.now();
+    final now = DateTime.now();
+    DateTime picked =
+        _selected ??
+        (widget.maximumDate != null && widget.maximumDate!.isBefore(now)
+            ? widget.maximumDate!
+            : now);
 
     showAppBottomSheet(
       context,
@@ -48,7 +54,7 @@ class _DateInputState extends State<DateInput> {
               child: CupertinoDatePicker(
                 mode: widget.mode,
                 initialDateTime: picked,
-                maximumDate: DateTime.now(),
+                maximumDate: widget.maximumDate,
                 onDateTimeChanged: (date) => picked = date,
               ),
             ),
