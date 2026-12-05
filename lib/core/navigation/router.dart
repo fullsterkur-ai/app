@@ -2,6 +2,7 @@ import 'package:app/core/clients/secure_storage.dart';
 import 'package:app/core/navigation/app_shell_route.dart';
 import 'package:app/presentation/screens/components/index.dart';
 import 'package:app/presentation/screens/loading/index.dart';
+import 'package:app/presentation/screens/onboarding/index.dart';
 import 'package:app/presentation/screens/settings/account.dart';
 import 'package:app/presentation/screens/settings/faq.dart';
 import 'package:app/presentation/screens/settings/goals.dart';
@@ -40,6 +41,10 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(path: '/signup', builder: (context, state) => SignupScreen()),
     GoRoute(path: '/signin', builder: (context, state) => SigninScreen()),
+    GoRoute(
+      path: '/onboarding',
+      builder: (context, state) => OnboardingScreen(),
+    ),
     GoRoute(
       path: '/settings',
       builder: (context, state) =>
