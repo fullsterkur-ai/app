@@ -23,13 +23,23 @@ Future<User> fetchMe() async {
   return u;
 }
 
-Future<(bool, String?)> updateMe(String field, dynamic value) async {
+Future<(bool, String?)> updateMe(Map<String, dynamic> update) async {
   try {
-    final response = await client.patch('/users/me', body: {field: value});
+    final response = await client.patch('/users/me', body: update);
     return (response.success, response.error);
   } catch (e) {
     print(e.toString());
     return (false, 'An error occured. Please try again later');
+  }
+}
+
+Future<(bool, String?)> completeOnboarding(Map<String, dynamic> details) async {
+  try {
+    final response = await client.post('/users/me/onboarding', body: details);
+    return (response.success, response.error);
+  } catch (e) {
+    print(e.toString());
+    return (false, 'An error occurred. Please try agian later');
   }
 }
 

@@ -1,4 +1,38 @@
 import 'package:app/models/user_preferences.dart';
+import 'package:app/utils/enums.dart';
+
+enum UserGender with LabeledEnum {
+  male('Male'),
+  female('Female'),
+  other('Other');
+
+  @override
+  final String label;
+  const UserGender(this.label);
+}
+
+enum UserFocus with LabeledEnum {
+  strength('Strength'),
+  hypertrophy('Hypertrophy'),
+  endurance('Endurance'),
+  health('Health & Fitness');
+
+  @override
+  final String label;
+  const UserFocus(this.label);
+}
+
+enum UserExperienceLevel with LabeledEnum {
+  novice('Novice (less than 1 year)'),
+  beginner('Beginner (1 to 2 years)'),
+  intermediate('Intermediate (2 to 5 years)'),
+  advanced('Advanced (5 to 10 years)'),
+  elite('Elite (10+ years)');
+
+  @override
+  final String label;
+  const UserExperienceLevel(this.label);
+}
 
 class User {
   User({
@@ -17,10 +51,10 @@ class User {
   final String name;
   final String email;
   final List<String> roles;
-  final String? gender;
+  final UserGender? gender;
   final DateTime? birthdate;
-  final String? focus;
-  final int? experienceLevel;
+  final UserFocus? focus;
+  final UserExperienceLevel? experienceLevel;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final UserPreferences? preferences;
@@ -30,10 +64,10 @@ class User {
       name: json['name'],
       email: json['email'],
       roles: List<String>.from(json['roles']),
-      gender: json['gender'],
+      gender: UserGender.values.byName(json['gender']),
       birthdate: DateTime.tryParse(json['birthdate'].toString()),
-      focus: json['focus'],
-      experienceLevel: json['experienceLevel'],
+      focus: UserFocus.values.byName(json['focus']),
+      experienceLevel: UserExperienceLevel.values[json['experienceLevel']],
       createdAt: DateTime.parse(json['createdAt']),
       updatedAt: DateTime.parse(json['updatedAt']),
       preferences: UserPreferences.fromJson(json['preferences']),
@@ -45,10 +79,10 @@ class User {
       'name': name,
       'email': email,
       'roles': roles,
-      'gender': gender,
+      'gender': gender?.name,
       'birthdate': birthdate?.toIso8601String(),
-      'focus': focus,
-      'experienceLevel': experienceLevel,
+      'focus': focus?.name,
+      'experienceLevel': experienceLevel?.index,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
       'preferences': preferences?.toJson(),
