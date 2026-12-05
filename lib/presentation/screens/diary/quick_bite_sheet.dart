@@ -1,4 +1,5 @@
 import 'package:app/core/clients/api.dart';
+import 'package:app/services/nutrition_plan.dart';
 
 import 'common.dart';
 import 'hydration.dart';
@@ -510,6 +511,77 @@ class _WorkoutDoneScreenState extends State<_WorkoutDoneScreen> {
 
   int _selectedRpe = 8;
   bool _submitting = false;
+  Future<Map<String, dynamic>>? _planFuture;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _planFuture ??= requestNutritionPlan(
+      guidancePayload(DiaryScope.of(context)),
+    );
+  }
+
+  String _dynamicRecoveryLine(AthleteDiary diary, Map<String, dynamic>? plan) {
+    final afterTargets =
+        ((plan?['phases']?['After']?['targets'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+    final afterProtein = afterTargets
+        .where((t) => t['nutrient'] == 'protein')
+        .firstOrNull;
+    final afterCarbs = afterTargets
+        .where((t) => t['nutrient'] == 'carbohydrates')
+        .firstOrNull;
+    final afterFluid = afterTargets
+        .where((t) => t['nutrient'] == 'fluid')
+        .firstOrNull;
+
+    final weightKg = (diary.data['bodyWeightKg'] as num?)?.toDouble();
+    final todayFoods = diary.today('foods');
+    final loggedCarbs = todayFoods.fold<double>(
+      0,
+      (sum, e) => sum + ((e['carbs'] as num?)?.toDouble() ?? 0),
+    );
+    final loggedProtein = todayFoods.fold<double>(
+      0,
+      (sum, e) => sum + ((e['protein'] as num?)?.toDouble() ?? 0),
+    );
+
+    final remProtein = afterProtein != null
+        ? ((afterProtein['remaining_amount'] as num?)?.toDouble() ?? 0)
+        : ((weightKg != null ? (weightKg * 0.35).round().clamp(20, 45) : 30) -
+                  loggedProtein)
+              .clamp(0, 45)
+              .toDouble();
+    final remCarbs = afterCarbs != null
+        ? ((afterCarbs['remaining_amount'] as num?)?.toDouble() ?? 0)
+        : ((weightKg != null ? (weightKg * 0.8).round().clamp(40, 90) : 55) -
+                  loggedCarbs)
+              .clamp(0, 90)
+              .toDouble();
+    final remFluid = afterFluid != null
+        ? ((afterFluid['remaining_amount'] as num?)?.round() ?? 0)
+        : (2500 - diary.fluidMl).clamp(0, 1000);
+
+    final parts = <String>[];
+    if (remCarbs > 1) {
+      final cups = (remCarbs / 45.0).clamp(0.5, 3.0);
+      parts.add(
+        '≈ ${cups.toStringAsFixed(1)} cups rice (${remCarbs.round()} g carbs)',
+      );
+    }
+    if (remProtein > 1) {
+      parts.add('${remProtein.round()} g protein');
+    }
+    if (remFluid > 0) {
+      parts.add('${volume(remFluid)} water');
+    }
+    if (parts.isEmpty) {
+      return 'Recovery food & fluid targets met · Rest 24–48 hrs before training this muscle group again.';
+    }
+    return '${parts.join(' + ')} · Rest 24–48 hrs before training this muscle group again.';
+  }
 
   Future<void> _goToRecovery() async {
     if (_submitting) return;
@@ -678,37 +750,42 @@ class _WorkoutDoneScreenState extends State<_WorkoutDoneScreen> {
                   ]),
                   const SizedBox(height: 14),
                   Panel([
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 12,
-                      children: [
-                        const Icon(
-                          Icons.access_time_rounded,
-                          color: AppColor.primary,
-                          size: 22,
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 4,
-                            children: [
-                              hint(
-                                'Up next · by ${clockText(context, nextMealBy)}',
-                              ),
-                              const Text(
-                                'Recovery meal',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              hint(
-                                '1½ cups rice + 1 piece of chicken (about 30 g protein) · Rest 24–48 hrs before training this muscle group again',
-                              ),
-                            ],
+                    FutureBuilder<Map<String, dynamic>>(
+                      future: _planFuture,
+                      initialData: (diary.data['backendPlan'] as Map?)
+                          ?.cast<String, dynamic>(),
+                      builder: (context, snapshot) => Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 12,
+                        children: [
+                          const Icon(
+                            Icons.access_time_rounded,
+                            color: AppColor.primary,
+                            size: 22,
                           ),
-                        ),
-                      ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 4,
+                              children: [
+                                hint(
+                                  'Up next · by ${clockText(context, nextMealBy)}',
+                                ),
+                                const Text(
+                                  'Recovery meal',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                hint(
+                                  _dynamicRecoveryLine(diary, snapshot.data),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ]),
                 ],

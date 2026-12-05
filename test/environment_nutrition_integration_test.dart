@@ -137,6 +137,84 @@ void main() {
     await tester.pumpWidget(_diaryTestApp(diary, const RecoveryScreen()));
     await tester.pumpAndSettle();
     expect(find.text('Post-Workout Hydration'), findsOneWidget);
+    expect(
+      find.text('Remaining now: 30 g protein + 55 g carbs'),
+      findsOneWidget,
+    );
+    expect(find.text('Remaining now: 30 g protein + 55 g carbs'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Recovery Next Session Plan adapts to player logged water and food',
+    (tester) async {
+      final nowIso = DateTime.now().toUtc().toIso8601String();
+      final hydratedFedDiary = AthleteDiary((_) async {}, {
+        'onboarded': true,
+        'drinks': [
+          {'id': 'd1', 'ml': 500, 'count': 5, 'type': 'Water', 'time': nowIso},
+        ],
+        'foods': [
+          {
+            'id': 'f1',
+            'name': 'Chicken & Rice',
+            'grams': 300,
+            'protein': 35,
+            'carbs': 60,
+            'time': nowIso,
+          },
+        ],
+      }, (_) async => {'all_targets': []});
+
+      await tester.pumpWidget(
+        _diaryTestApp(hydratedFedDiary, const RecoveryScreen()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Recovery meal target met'), findsOneWidget);
+      expect(
+        find.textContaining('2.5 L logged · Hydration on track'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Recovery Next Session Plan adapts to player logged water and food', (
+    tester,
+  ) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final hydratedFedDiary = AthleteDiary(
+      (_) async {},
+      {
+        'onboarded': true,
+        'drinks': [
+          {'id': 'd1', 'ml': 500, 'count': 5, 'type': 'Water', 'time': nowIso},
+        ],
+        'foods': [
+          {
+            'id': 'f1',
+            'name': 'Chicken & Rice',
+            'grams': 300,
+            'protein': 35,
+            'carbs': 60,
+            'time': nowIso,
+          },
+        ],
+      },
+      (_) async => {'all_targets': []},
+    );
+
+    await tester.pumpWidget(
+      _diaryTestApp(hydratedFedDiary, const RecoveryScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recovery meal target met'), findsOneWidget);
+    expect(
+      find.textContaining('2.5 L logged · Hydration on track'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
