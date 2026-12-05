@@ -14,6 +14,8 @@ import 'package:go_router/go_router.dart';
 import 'package:toastification/toastification.dart';
 
 class SignupScreen extends StatefulWidget {
+  const SignupScreen({super.key});
+
   @override
   State<StatefulWidget> createState() => _SignupScreenState();
 }
@@ -24,18 +26,19 @@ class _SignupScreenState extends State<SignupScreen> {
   final passwordController = TextEditingController();
   final rePasswordController = TextEditingController();
 
-  handleSignup() async {
+  Future<void> handleSignup() async {
     final username = usernameController.text;
     final email = emailController.text;
     final password = passwordController.text;
     final rePassword = rePasswordController.text;
 
-    if (password != rePassword)
+    if (password != rePassword) {
       return showNotification(
         context,
         title: 'Password and confirmation password does not match',
         type: ToastificationType.error,
       );
+    }
 
     bool success = false;
     String? err;
@@ -53,18 +56,19 @@ class _SignupScreenState extends State<SignupScreen> {
     handleLogin();
   }
 
-  handleLogin() async {
+  Future<void> handleLogin() async {
     final email = emailController.text;
     final password = passwordController.text;
     bool success = false;
     String? err;
     (success, err) = await login(email, password);
-    if (!success)
+    if (!success) {
       return showNotification(
         context,
         title: err ?? 'An error occured',
         type: ToastificationType.error,
       );
+    }
     context.go('onboarding');
   }
 
@@ -131,7 +135,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               controller: passwordController,
                             ),
                           ),
-                          TextInput(
+                          PasswordInput(
                             inputProperties: InputProperties(
                               label: 'Confirm Password',
                               placeholder: 'Confirm your password',
@@ -160,7 +164,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                   color: AppColor.fonts.secondary,
                                 ),
                               ),
-                              Padding(
+                              const Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 8),
                                 child: Text('or'),
                               ),
@@ -172,7 +176,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               ),
                             ],
                           ),
-                          Button(
+                          const Button(
                             text: 'Sign up with Google',
                             variant: ButtonVariant.secondary,
                             disabled: true,
@@ -187,7 +191,7 @@ class _SignupScreenState extends State<SignupScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('Already have an account? '),
+                  const Text('Already have an account? '),
                   MouseRegion(
                     cursor: SystemMouseCursors.click,
                     child: GestureDetector(
