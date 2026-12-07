@@ -293,18 +293,10 @@ class _SleepState extends State<SleepScreen> {
         ),
         SizedBox(
           width: double.infinity,
-          child: ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xff27ae60),
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: const Color(0xff27ae60)
-                  .withValues(alpha: 0.35),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
-              ),
-            ),
-            onPressed: activeMood == null || quality == null || diary.saving
+          child: Button(
+            text: 'Save Check-In',
+            disabled: activeMood == null || quality == null || diary.saving,
+            onTap: activeMood == null || quality == null || diary.saving
                 ? null
                 : () async {
                     if (await save(
@@ -332,14 +324,6 @@ class _SleepState extends State<SleepScreen> {
                       });
                     }
                   },
-            child: const Text(
-              'Save Check-In',
-              style: TextStyle(
-                fontFamily: 'Rubik',
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-              ),
-            ),
           ),
         ),
       ]),
@@ -430,12 +414,11 @@ Future<void> editNight(BuildContext c, AthleteDiary d, Entry e) async {
               spacing: 10,
               children: [
                 for (final bed in [true, false])
-                  OutlinedButton.icon(
-                    icon: Icon(
-                      bed ? Icons.bedtime_outlined : Icons.wb_sunny_outlined,
-                      size: 18,
-                    ),
-                    onPressed: () async {
+                  Button(
+                    text:
+                        '${bed ? 'Bedtime' : 'Wake'} · ${stamp(ctx, bed ? start : end)}',
+                    variant: ButtonVariant.secondary,
+                    onTap: () async {
                       final t = await pickTime(
                         ctx,
                         bed ? start : end,
@@ -451,9 +434,6 @@ Future<void> editNight(BuildContext c, AthleteDiary d, Entry e) async {
                         });
                       }
                     },
-                    label: Text(
-                      '${bed ? 'Bedtime' : 'Wake'} · ${stamp(ctx, bed ? start : end)}',
-                    ),
                   ),
                 hint('Morning mood'),
                 MoodPicker(
@@ -467,9 +447,11 @@ Future<void> editNight(BuildContext c, AthleteDiary d, Entry e) async {
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+          Button(
+            text: 'Cancel',
+            width: 96,
+            variant: ButtonVariant.secondary,
+            onTap: () => Navigator.pop(ctx),
           ),
           // Finite width: a full-width Button has no intrinsic width, which
           // AlertDialog's actions bar (OverflowBar) cannot lay out.
