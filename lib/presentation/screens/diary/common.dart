@@ -1,4 +1,5 @@
 import 'package:app/core/constants/theme/colors.dart';
+import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/container.dart';
 import 'package:app/presentation/widgets/heading.dart';
@@ -254,7 +255,7 @@ class MoodPicker extends StatelessWidget {
                         maxLines: 1,
                         style: TextStyle(
                           fontFamily: 'Rubik',
-                          fontSize: 12,
+                          fontSize: AppFont.normal,
                           fontWeight: isSelected
                               ? FontWeight.w700
                               : FontWeight.w500,
