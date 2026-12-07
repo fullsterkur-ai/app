@@ -1,10 +1,23 @@
+import 'package:app/presentation/widgets/buttons.dart';
 import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Text('home');
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        spacing: 16,
+        children: [
+          const Text('home'),
+          Button(text: 'Sleep', onTap: () => context.push('/app/sleep')),
+        ],
+      ),
+    );
   }
 }
