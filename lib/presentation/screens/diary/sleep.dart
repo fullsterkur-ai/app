@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 
 import 'common.dart';
@@ -62,9 +63,9 @@ class _SleepState extends State<SleepScreen> {
                   color: AppColor.danger,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.delete_outline,
-                  color: Colors.white,
+                  color: AppColor.fonts.primary,
                   size: 20,
                 ),
               ),
@@ -137,9 +138,9 @@ class _SleepState extends State<SleepScreen> {
             height: 220,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isSleeping ? const Color(0xff102c46) : AppColor.background,
+              color: AppColor.background,
               border: Border.all(
-                color: isSleeping ? const Color(0xff52c4ff) : AppColor.primary,
+                color: AppColor.primary,
                 width: isSleeping ? 4 : 3,
               ),
               boxShadow: [
@@ -163,9 +164,7 @@ class _SleepState extends State<SleepScreen> {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: isSleeping
-                        ? const Color(0xff27ae60)
-                        : AppColor.primary,
+                    color: isSleeping ? AppColor.success : AppColor.primary,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -174,10 +173,10 @@ class _SleepState extends State<SleepScreen> {
                         : isSleeping
                         ? "I'm Awake"
                         : 'Sleep',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Rubik',
-                      color: Colors.white,
-                      fontSize: 15,
+                      color: AppColor.fonts.primary,
+                      fontSize: AppFont.normal,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -199,13 +198,7 @@ class _SleepState extends State<SleepScreen> {
           ),
         ),
       ),
-      Center(
-        child: Text(
-          timeSubtitle,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColor.fonts.secondary, fontSize: 13.5),
-        ),
-      ),
+      Center(child: hint(timeSubtitle)),
       const SizedBox(height: 8),
     ]);
 
@@ -251,7 +244,7 @@ class _SleepState extends State<SleepScreen> {
               'Sleep\nQuality',
               style: TextStyle(
                 color: AppColor.fonts.secondary,
-                fontSize: 12.5,
+                fontSize: AppFont.normal,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -277,10 +270,10 @@ class _SleepState extends State<SleepScreen> {
                         child: Text(
                           q,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppFont.normal,
                             fontWeight: FontWeight.w600,
                             color: quality == q
-                                ? Colors.white
+                                ? AppColor.fonts.primary
                                 : AppColor.fonts.secondary,
                           ),
                         ),
@@ -385,7 +378,7 @@ class _MoonPainter extends CustomPainter {
     canvas.drawPath(
       crescent,
       Paint()
-        ..color = const Color(0xff5ec0ff)
+        ..color = AppColor.primary
         ..style = PaintingStyle.stroke
         ..strokeWidth = size.width * 0.06
         ..strokeJoin = StrokeJoin.round,
