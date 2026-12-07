@@ -1,5 +1,6 @@
 import 'nutrition_plan.dart';
 
+import 'package:app/core/api_response.dart';
 import 'package:app/core/clients/api.dart';
 
 import 'diary_platform.dart';
@@ -39,19 +40,40 @@ class AthleteDiary extends ChangeNotifier {
     final id = claims['id'] as String;
     final key = 'athlete-diary-$id';
     final raw = await storage.readDiary(key);
-    final client = ApiClient();
-    Entry remote;
-    var revision = 0;
-    final response = await client.get('/athlete-diary');
-    if (response.statusCode == 401) {
+    final name = claims['name'] as String?;
+
+    // Device-only persistence, used when the backend is unreachable so the
+    // diary — and every feature built on it — stays fully usable offline and
+    // can be tried without a backend running.
+    Future<void> saveLocally(Entry value) async {
+      await storage.writeDiary(key, jsonEncode(value));
+    }
+
+    ApiResponse? response;
+    try {
+      response = await ApiClient().get('/athlete-diary');
+    } catch (_) {
+      // Backend is not configured for this build, or could not be reached.
+      response = null;
+    }
+    if (response != null && response.statusCode == 401) {
       await storage.removeToken();
       throw const FormatException('Session expired');
     }
-    if (!response.success) throw StateError('Could not load diary');
-    revision = response.apiResponseBody['revision'] as int;
-    remote = Map<String, dynamic>.from(response.apiResponseBody['data']);
-    if (revision == 0 && raw != null)
-      remote = Map<String, dynamic>.from(jsonDecode(raw));
+    if (response == null || !response.success) {
+      final cached = raw != null
+          ? Map<String, dynamic>.from(jsonDecode(raw) as Map)
+          : <String, dynamic>{};
+      final offline = AthleteDiary(saveLocally, cached)..displayName = name;
+      await DiaryPlatform.sync(offline.data);
+      return offline;
+    }
+
+    var revision = response.apiResponseBody['revision'] as int;
+    var remote = Map<String, dynamic>.from(response.apiResponseBody['data']);
+    if (revision == 0 && raw != null) {
+      remote = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    }
     final diary = AthleteDiary((value) async {
       final api = ApiClient();
       var result = await api.put(
@@ -78,7 +100,7 @@ class AthleteDiary extends ChangeNotifier {
       revision = result.apiResponseBody['revision'] as int;
       await storage.writeDiary(key, jsonEncode(value));
     }, remote);
-    diary.displayName = claims['name'] as String?;
+    diary.displayName = name;
     if (diary.data['planRefreshPending'] == true) {
       try {
         await diary.change({
