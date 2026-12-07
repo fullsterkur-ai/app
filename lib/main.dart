@@ -1,7 +1,6 @@
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/core/navigation/router.dart';
-import 'package:app/presentation/screens/diary/diary_shell.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 
@@ -34,7 +33,7 @@ class App extends StatelessWidget {
               DefaultWidgetsLocalizations.delegate,
               DefaultCupertinoLocalizations.delegate,
             ],
-            child: DiaryHost(child: child!),
+            child: child!,
           ),
         ),
       ),
