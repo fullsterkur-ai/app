@@ -2,6 +2,7 @@ import 'package:app/core/clients/secure_storage.dart';
 import 'package:app/core/navigation/app_shell_route.dart';
 import 'package:app/presentation/screens/components/index.dart';
 import 'package:app/presentation/screens/diary/diary_shell.dart';
+import 'package:app/presentation/screens/diary/food_preferences.dart';
 import 'package:app/presentation/screens/diary/sleep.dart';
 import 'package:app/presentation/screens/loading/index.dart';
 import 'package:app/presentation/screens/onboarding/index.dart';
@@ -128,6 +129,13 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const TitledScreenShell(
         title: 'Sleep History',
         child: DiaryHost(child: SleepScreen(history: true)),
+      ),
+    ),
+    GoRoute(
+      path: '/app/food-preferences',
+      builder: (context, state) => const TitledScreenShell(
+        title: 'Food Preferences',
+        child: DiaryHost(child: FoodPreferencesScreen()),
       ),
     ),
   ],
