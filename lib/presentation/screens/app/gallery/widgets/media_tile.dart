@@ -1,19 +1,9 @@
 import 'dart:io';
 
 import 'package:app/presentation/screens/app/gallery/widgets/video_thumbnail_helper.dart';
+import 'package:app/utils/media.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
-import 'package:path/path.dart' as p;
-
-const _videoExtensions = {
-  '.mp4',
-  '.mov',
-  '.m4v',
-  '.avi',
-  '.mkv',
-  '.webm',
-  '.3gp',
-};
 
 class MediaTile extends StatelessWidget {
   const MediaTile({super.key, required this.fileEntity, this.onDeleted});
@@ -23,7 +13,7 @@ class MediaTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isVideo = _videoExtensions.contains(p.extension(fileEntity.path));
+    final isVideo = isVideoFile(fileEntity);
     return AspectRatio(
       aspectRatio: 1,
       child: MouseRegion(

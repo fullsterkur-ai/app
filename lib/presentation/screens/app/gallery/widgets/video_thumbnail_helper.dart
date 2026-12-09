@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:flutter/widgets.dart';
@@ -15,8 +16,8 @@ class VideoThumbnailHelper extends StatefulWidget {
 }
 
 class _VideoThumbnailState extends State<VideoThumbnailHelper> {
-  Future<String?> loadThumbnail() async {
-    final thumbnail = await VideoThumbnail.thumbnailFile(
+  Future<Uint8List?> loadThumbnail() async {
+    final thumbnail = await VideoThumbnail.thumbnailData(
       video: widget.fileEntity.path,
     );
     return thumbnail;
@@ -25,7 +26,7 @@ class _VideoThumbnailState extends State<VideoThumbnailHelper> {
   late final thumbnail = loadThumbnail();
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<String?>(
+    return FutureBuilder<Uint8List?>(
       future: thumbnail,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
@@ -37,7 +38,7 @@ class _VideoThumbnailState extends State<VideoThumbnailHelper> {
         return Stack(
           fit: StackFit.expand,
           children: [
-            Image.file(File(result), fit: BoxFit.cover),
+            Image.memory(result, fit: BoxFit.cover),
             Positioned(
               left: 5,
               top: 5,
