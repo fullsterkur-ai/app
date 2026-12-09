@@ -170,10 +170,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 crossAxisSpacing: 8,
               ),
               itemCount: groups[d]!.length,
-              itemBuilder: (context, i) => MediaTile(
-                imagePath: groups[d]![i].path,
-                onDeleted: _loadGallery,
-              ),
+              itemBuilder: (context, i) =>
+                  MediaTile(fileEntity: groups[d]![i], onDeleted: _loadGallery),
             ),
           ),
         ],
