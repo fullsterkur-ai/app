@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:path/path.dart' as p;
 
 const videoExtensions = {
@@ -12,6 +10,6 @@ const videoExtensions = {
   '.3gp',
 };
 
-bool isVideoFile(FileSystemEntity fileEntity) {
-  return videoExtensions.contains(p.extension(fileEntity.path));
+bool isVideoFile(String path) {
+  return videoExtensions.contains(p.extension(path));
 }

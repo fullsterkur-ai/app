@@ -13,7 +13,7 @@ class MediaTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isVideo = isVideoFile(fileEntity);
+    final isVideo = isVideoFile(fileEntity.path);
     return AspectRatio(
       aspectRatio: 1,
       child: MouseRegion(
