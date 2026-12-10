@@ -2,10 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:app/core/constants/theme/colors.dart';
+import 'package:app/presentation/screens/app/gallery/widgets/media_pill.dart';
 import 'package:app/presentation/screens/app/gallery/widgets/media_tile.dart';
 import 'package:app/presentation/widgets/buttons.dart';
+import 'package:app/presentation/widgets/clickable.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/services/gallery.service.dart';
+import 'package:app/utils/media.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -20,6 +23,8 @@ class GalleryScreen extends StatefulWidget {
 }
 
 class _GalleryScreenState extends State<GalleryScreen> {
+  String _mode = 'all';
+
   Future<void> _saveAndRefresh(XFile file) async {
     await saveMediaInGallery(file);
     if (mounted) _loadGallery();
@@ -145,7 +150,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Widget build(BuildContext context) {
     final groups = <DateTime, List<FileSystemEntity>>{};
     for (final f in _files) {
-      (groups[_dateOf(f)] ??= []).add(f);
+      final isVideo = isVideoFile(f.path);
+      if (_mode == 'all' ||
+          (_mode == 'videos' && isVideo) ||
+          (_mode == 'pictures' && !isVideo)) {
+        (groups[_dateOf(f)] ??= []).add(f);
+      }
     }
     for (final list in groups.values) {
       list.sort(
@@ -154,31 +164,109 @@ class _GalleryScreenState extends State<GalleryScreen> {
     }
     final days = groups.keys.toList()..sort((a, b) => b.compareTo(a));
 
-    return CustomScrollView(
-      slivers: [
-        for (final d in days) ...[
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(20, d == days.first ? 40 : 20, 20, 10),
-            sliver: SliverToBoxAdapter(child: TertiaryHeading(text: _label(d))),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsetsGeometry.symmetric(
+            horizontal: 20,
+            vertical: 20,
           ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 80,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                spacing: 8,
+                children: [
+                  MediaPill(
+                    text: 'All',
+                    active: _mode == 'all',
+                    onTap: () => setState(() => _mode = 'all'),
+                  ),
+                  MediaPill(
+                    text: 'Pictures',
+                    active: _mode == 'pictures',
+                    onTap: () => setState(() => _mode = 'pictures'),
+                  ),
+                  MediaPill(
+                    text: 'Videos',
+                    active: _mode == 'videos',
+                    onTap: () => setState(() => _mode = 'videos'),
+                  ),
+                ],
               ),
-              itemCount: groups[d]!.length,
-              itemBuilder: (context, i) =>
-                  MediaTile(fileEntity: groups[d]![i], onDeleted: _loadGallery),
-            ),
+              Clickable(
+                onTap: handleAddMedia,
+                child: const Icon(LucideIcons.plus, color: AppColor.primary),
+              ),
+            ],
           ),
-        ],
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 40),
-          sliver: SliverToBoxAdapter(
-            child: Button(text: 'Upload', onTap: handleAddMedia),
+        ),
+        Expanded(
+          child: CustomScrollView(
+            slivers: [
+              if (days.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: const EdgeInsetsGeometry.symmetric(horizontal: 30),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 14,
+                      children: [
+                        const Icon(
+                          LucideIcons.file_image,
+                          color: AppColor.secondary,
+                          size: 128,
+                        ),
+                        SecondaryHeading(text: 'Nothing to see. Yet'),
+                        Text(
+                          'Your gallery is emptier than the squat rack at 4 a.m.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColor.fonts.secondary),
+                        ),
+                        IntrinsicWidth(
+                          child: Button(
+                            text: 'Prove it',
+                            prefix: Icon(
+                              LucideIcons.camera,
+                              color: AppColor.fonts.primary,
+                            ),
+                            onTap: handleAddMedia,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                for (final d in days) ...[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                    sliver: SliverToBoxAdapter(
+                      child: TertiaryHeading(text: _label(d)),
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    sliver: SliverGrid.builder(
+                      gridDelegate:
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 80,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                          ),
+                      itemCount: groups[d]!.length,
+                      itemBuilder: (context, i) => MediaTile(
+                        fileEntity: groups[d]![i],
+                        onDeleted: _loadGallery,
+                      ),
+                    ),
+                  ),
+                  const SliverPadding(
+                    padding: EdgeInsetsGeometry.only(top: 20),
+                  ),
+                ],
+            ],
           ),
         ),
       ],

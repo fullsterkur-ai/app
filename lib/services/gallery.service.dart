@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 const String galleryDir = 'gallery';
 
 Stream<FileSystemEntity> fetchGallery() async* {
+  if (kIsWeb) return;
   final dir = await getApplicationDocumentsDirectory();
   final gallery = Directory(p.join(dir.path, galleryDir));
   await gallery.create(recursive: true);
