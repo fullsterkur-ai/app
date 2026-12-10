@@ -1,15 +1,22 @@
 import 'dart:io';
 
+import 'package:app/models/media_metadata.dart';
 import 'package:app/presentation/screens/app/gallery/widgets/video_thumbnail_helper.dart';
 import 'package:app/utils/media.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 class MediaTile extends StatelessWidget {
-  const MediaTile({super.key, required this.fileEntity, this.onDeleted});
+  const MediaTile({
+    super.key,
+    required this.fileEntity,
+    required this.metadata,
+    this.onModified,
+  });
 
   final FileSystemEntity fileEntity;
-  final VoidCallback? onDeleted;
+  final MediaMetadata metadata;
+  final VoidCallback? onModified;
 
   @override
   Widget build(BuildContext context) {
@@ -20,11 +27,11 @@ class MediaTile extends StatelessWidget {
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
           onTap: () async {
-            final deleted = await context.push<bool>(
+            await context.push<bool>(
               '/app/gallery/view',
-              extra: {'imagePath': fileEntity.path},
+              extra: {'imagePath': fileEntity.path, 'metadata': metadata},
             );
-            if (deleted == true) onDeleted?.call();
+            onModified?.call();
           },
           child: isVideo
               ? VideoThumbnailHelper(fileEntity: fileEntity)

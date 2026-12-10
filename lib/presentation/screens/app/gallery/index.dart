@@ -2,17 +2,21 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:app/core/constants/theme/colors.dart';
+import 'package:app/models/media_metadata.dart';
 import 'package:app/presentation/screens/app/gallery/widgets/media_pill.dart';
 import 'package:app/presentation/screens/app/gallery/widgets/media_tile.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/clickable.dart';
 import 'package:app/presentation/widgets/heading.dart';
+import 'package:app/presentation/widgets/radio.dart';
 import 'package:app/services/gallery.service.dart';
 import 'package:app/utils/media.dart';
 import 'package:app/utils/notifications.dart';
+import 'package:app/utils/strings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 class GalleryScreen extends StatefulWidget {
@@ -23,11 +27,22 @@ class GalleryScreen extends StatefulWidget {
 }
 
 class _GalleryScreenState extends State<GalleryScreen> {
+  final List<(File, MediaMetadata)> _files = [];
+  StreamSubscription<(File, MediaMetadata)>? _sub;
   String _mode = 'all';
+  String _selectedExercise = 'any exercise';
 
   Future<void> _saveAndRefresh(XFile file) async {
-    await saveMediaInGallery(file);
-    if (mounted) _loadGallery();
+    final metadata = MediaMetadata(date: DateTime.now());
+    final path = await saveMediaInGallery(file, metadata);
+    if (mounted) {
+      _loadGallery();
+      await context.push<bool>(
+        '/app/gallery/view',
+        extra: {'imagePath': path, 'metadata': metadata},
+      );
+      _loadGallery();
+    }
   }
 
   Future<void> handleCapturePhoto() async {
@@ -98,8 +113,42 @@ class _GalleryScreenState extends State<GalleryScreen> {
     );
   }
 
-  final List<FileSystemEntity> _files = [];
-  StreamSubscription<FileSystemEntity>? _sub;
+  void openLiftFilterMenu(Set<String> exercises) {
+    final exerciseOptions = ['any exercise', ...exercises];
+    showAppBottomSheet(
+      context,
+      child: IntrinsicHeight(
+        child: Column(
+          spacing: 28,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TertiaryHeading(text: 'Select exercise'),
+            SizedBox(
+              height: 200,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 14,
+                  children: [
+                    for (final exercise in exerciseOptions)
+                      Radio(
+                        label: capitalizeFirstLetter(exercise),
+                        value: exercise,
+                        groupValue: _selectedExercise,
+                        onChanged: (value) {
+                          setState(() => _selectedExercise = value);
+                          Navigator.of(context).pop();
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   void _loadGallery() {
     _sub?.cancel();
@@ -148,18 +197,24 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = <DateTime, List<FileSystemEntity>>{};
-    for (final f in _files) {
-      final isVideo = isVideoFile(f.path);
+    final groups = <DateTime, List<(File, MediaMetadata)>>{};
+    final exercises = <String>{};
+    for (final item in _files) {
+      final isVideo = isVideoFile(item.$1.path);
+      final exercise = item.$2.lift;
+      if (exercise != null) exercises.add(exercise);
       if (_mode == 'all' ||
-          (_mode == 'videos' && isVideo) ||
+          (_mode == 'videos' &&
+              isVideo &&
+              (_selectedExercise == 'any exercise' ||
+                  _selectedExercise == exercise)) ||
           (_mode == 'pictures' && !isVideo)) {
-        (groups[_dateOf(f)] ??= []).add(f);
+        (groups[_dateOf(item.$1)] ??= []).add(item);
       }
     }
     for (final list in groups.values) {
       list.sort(
-        (a, b) => b.statSync().modified.compareTo(a.statSync().modified),
+        (a, b) => b.$1.statSync().modified.compareTo(a.$1.statSync().modified),
       );
     }
     final days = groups.keys.toList()..sort((a, b) => b.compareTo(a));
@@ -171,33 +226,59 @@ class _GalleryScreenState extends State<GalleryScreen> {
             horizontal: 20,
             vertical: 20,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 14,
             children: [
               Row(
-                spacing: 8,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  MediaPill(
-                    text: 'All',
-                    active: _mode == 'all',
-                    onTap: () => setState(() => _mode = 'all'),
+                  Row(
+                    spacing: 8,
+                    children: [
+                      MediaPill(
+                        active: _mode == 'all',
+                        onTap: () => setState(() => _mode = 'all'),
+                        child: const Text('All'),
+                      ),
+                      MediaPill(
+                        active: _mode == 'pictures',
+                        onTap: () => setState(() => _mode = 'pictures'),
+                        child: const Text('Pictures'),
+                      ),
+                      MediaPill(
+                        active: _mode == 'videos',
+                        onTap: () => setState(() => _mode = 'videos'),
+                        child: const Text('Videos'),
+                      ),
+                    ],
                   ),
-                  MediaPill(
-                    text: 'Pictures',
-                    active: _mode == 'pictures',
-                    onTap: () => setState(() => _mode = 'pictures'),
-                  ),
-                  MediaPill(
-                    text: 'Videos',
-                    active: _mode == 'videos',
-                    onTap: () => setState(() => _mode = 'videos'),
+                  Clickable(
+                    onTap: handleAddMedia,
+                    child: const Icon(
+                      LucideIcons.plus,
+                      color: AppColor.primary,
+                    ),
                   ),
                 ],
               ),
-              Clickable(
-                onTap: handleAddMedia,
-                child: const Icon(LucideIcons.plus, color: AppColor.primary),
-              ),
+              if (_mode == 'videos')
+                MediaPill(
+                  active: true,
+                  onTap: () => openLiftFilterMenu(exercises),
+                  child: IntrinsicWidth(
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        Text(capitalizeFirstLetter(_selectedExercise)),
+                        Icon(
+                          LucideIcons.chevron_down,
+                          color: AppColor.fonts.primary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -256,10 +337,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
                             crossAxisSpacing: 8,
                           ),
                       itemCount: groups[d]!.length,
-                      itemBuilder: (context, i) => MediaTile(
-                        fileEntity: groups[d]![i],
-                        onDeleted: _loadGallery,
-                      ),
+                      itemBuilder: (context, i) {
+                        final (file, metadata) = groups[d]![i];
+                        return MediaTile(
+                          fileEntity: file,
+                          metadata: metadata,
+                          onModified: _loadGallery,
+                        );
+                      },
                     ),
                   ),
                   const SliverPadding(

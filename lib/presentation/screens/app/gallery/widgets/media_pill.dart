@@ -5,12 +5,12 @@ import 'package:flutter/widgets.dart';
 class MediaPill extends StatelessWidget {
   const MediaPill({
     super.key,
-    required this.text,
+    required this.child,
     this.active = false,
     this.onTap,
   });
 
-  final String text;
+  final Widget child;
   final bool active;
   final VoidCallback? onTap;
 
@@ -29,7 +29,7 @@ class MediaPill extends StatelessWidget {
             horizontal: 14,
             vertical: 8,
           ),
-          child: Text(text),
+          child: child,
         ),
       ),
     );
