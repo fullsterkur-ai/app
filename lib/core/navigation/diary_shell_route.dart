@@ -1,5 +1,6 @@
 import 'package:app/presentation/screens/diary/food_preferences.dart';
 import 'package:app/presentation/screens/diary/hydration.dart';
+import 'package:app/presentation/screens/diary/nutrition.dart';
 import 'package:app/presentation/screens/diary/nutrition_preferences.dart';
 import 'package:app/presentation/screens/diary/sleep.dart';
 import 'package:app/presentation/shells/diary/index.dart';
@@ -47,6 +48,23 @@ final ShellRoute diaryShellRoute = ShellRoute(
         title: 'Nutrition Preferences',
         child: NutritionPreferencesScreen(),
       ),
+    ),
+    GoRoute(
+      path: '/app/nutrition',
+      builder: (context, state) =>
+          const TitledScreenShell(title: 'Nutrition', child: NutritionScreen()),
+    ),
+    GoRoute(
+      path: '/app/recovery-nutrition',
+      builder: (context, state) => const TitledScreenShell(
+        title: 'Recovery Nutrition',
+        child: NutritionScreen(initialPhase: 2),
+      ),
+    ),
+    GoRoute(
+      path: '/app/add-food',
+      builder: (context, state) =>
+          const TitledScreenShell(title: 'Add Food', child: FoodPicker()),
     ),
   ],
 );

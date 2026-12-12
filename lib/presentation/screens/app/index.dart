@@ -20,6 +20,10 @@ class HomeScreen extends StatelessWidget {
             text: 'Hydration',
             onTap: () => context.push('/app/hydration'),
           ),
+          Button(
+            text: 'Nutrition',
+            onTap: () => context.push('/app/nutrition'),
+          ),
         ],
       ),
     );
