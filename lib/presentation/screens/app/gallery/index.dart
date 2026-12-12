@@ -340,6 +340,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       itemBuilder: (context, i) {
                         final (file, metadata) = groups[d]![i];
                         return MediaTile(
+                          key: Key(file.path),
                           fileEntity: file,
                           metadata: metadata,
                           onModified: _loadGallery,
