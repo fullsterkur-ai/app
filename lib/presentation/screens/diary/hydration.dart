@@ -4,6 +4,7 @@ import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/services/nutrition_plan.dart';
 
 import 'common.dart';
+import 'quick_bite_sheet.dart';
 
 class Bottle extends StatelessWidget {
   const Bottle(this.ml, {super.key, this.small = false, this.glow = false});
@@ -534,6 +535,49 @@ class _HydrationState extends State<HydrationScreen> {
                 ],
               ),
           ]),
+
+        // Shortcut into intra-workout Quick Bite logging (food + sports drinks).
+        if (!widget.quick)
+          GestureDetector(
+            onTap: () => openQuickBiteSheet(c),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              decoration: BoxDecoration(
+                color: AppColor.secondary,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppColor.primary.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                spacing: 12,
+                children: [
+                  const Icon(
+                    Icons.restaurant_rounded,
+                    color: AppColor.primary,
+                    size: 20,
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        const Text(
+                          'Eating during your session?',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        hint('Log a quick bite or sports drink'),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: AppColor.fonts.secondary),
+                ],
+              ),
+            ),
+          ),
 
         if (!widget.quick && history.isNotEmpty)
           Panel([
