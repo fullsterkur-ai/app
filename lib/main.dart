@@ -1,7 +1,7 @@
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/core/navigation/router.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 
 void main() {
@@ -27,7 +27,14 @@ class App extends StatelessWidget {
             fontSize: AppFont.normal,
             fontFamily: 'Rubik',
           ),
-          child: child!,
+          child: Localizations(
+            locale: const Locale('en'),
+            delegates: const [
+              DefaultWidgetsLocalizations.delegate,
+              DefaultCupertinoLocalizations.delegate,
+            ],
+            child: child!,
+          ),
         ),
       ),
     );

@@ -17,17 +17,17 @@ final ShellRoute appShellRoute = ShellRoute(
       pageBuilder: (context, state) => NoTransitionPage(child: HomeScreen()),
       routes: [
         GoRoute(
-          path: 'train', // ← relative, no leading slash
+          path: 'train',
           pageBuilder: (context, state) =>
               NoTransitionPage(child: TrainingScreen()),
         ),
         GoRoute(
-          path: 'recovery', // ← relative, no leading slash
+          path: 'recovery',
           pageBuilder: (context, state) =>
               NoTransitionPage(child: RecoveryScreen()),
         ),
         GoRoute(
-          path: 'profile', // ← relative, no leading slash
+          path: 'profile',
           pageBuilder: (context, state) =>
               NoTransitionPage(child: ProfileScreen()),
         ),

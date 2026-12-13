@@ -3,7 +3,12 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 class AppShellTab extends StatelessWidget {
-  AppShellTab({required this.title, this.icon, required this.route});
+  const AppShellTab({
+    super.key,
+    required this.title,
+    this.icon,
+    required this.route,
+  });
 
   final String title;
   final IconData? icon;
@@ -22,9 +27,9 @@ class AppShellTab extends StatelessWidget {
         child: Column(
           spacing: 5,
           children: [
-            if (this.icon != null) Icon(this.icon, color: color),
+            if (icon != null) Icon(icon, color: color),
             Text(
-              this.title,
+              title,
               style: TextStyle(color: color, fontWeight: FontWeight.bold),
             ),
           ],

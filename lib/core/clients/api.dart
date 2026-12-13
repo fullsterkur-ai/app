@@ -32,15 +32,16 @@ class ApiClient {
     };
 
     final authorizationToken = await SecureStorage.instance.getToken();
-    if (authorizationToken != null)
+    if (authorizationToken != null) {
       defaultHeaders['Authorization'] = 'Bearer $authorizationToken';
+    }
 
     final request = http.Request(method, uri)
       ..headers.addAll(defaultHeaders)
       ..body = body != null ? json.encode(body) : '';
 
     final streamedResponse = await _client.send(request);
-    final response = await ApiResponse.fromHttpResponse(
+    final response = ApiResponse.fromHttpResponse(
       await http.Response.fromStream(streamedResponse),
     );
 
@@ -61,6 +62,12 @@ class ApiClient {
     Map<String, dynamic>? body,
     Map<String, String>? headers,
   }) => request('PUT', path, body: body, headers: headers);
+
+  Future<ApiResponse> patch(
+    String path, {
+    Map<String, dynamic>? body,
+    Map<String, String>? headers,
+  }) => request('PATCH', path, body: body, headers: headers);
 
   Future<ApiResponse> delete(String path, {Map<String, String>? headers}) =>
       request('DELETE', path, headers: headers);
