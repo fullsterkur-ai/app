@@ -12,12 +12,15 @@ import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:app/presentation/widgets/inputs/numeric_input.dart';
 import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/presentation/widgets/video_player.dart';
-import 'package:app/services/gallery.service.dart';
+import 'package:app/services/gallery/abstract.service.dart';
+import 'package:app/services/gallery/offline.service.dart';
+import 'package:app/services/gallery/online.service.dart';
 import 'package:app/utils/datetime.dart';
 import 'package:app/utils/media.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:app/utils/strings.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 
@@ -31,11 +34,15 @@ class GalleryViewScreen extends StatefulWidget {
 }
 
 class _GalleryViewScreenState extends State<GalleryViewScreen> {
+  final GalleryService galleryService = kIsWeb
+      ? OnlineGalleryService()
+      : OfflineGalleryService();
+
   MediaMetadata? _metadata;
   Map<String, String>? _headers;
 
   Future<void> _handleDelete(BuildContext context, String path) async {
-    await deleteMediaFromGallery(path);
+    await galleryService.deleteMedia(path);
     if (context.mounted) context.pop(true);
   }
 
@@ -109,8 +116,8 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
                   'int' => num.tryParse(controller.text)?.toInt(),
                   _ => pending,
                 };
-                final updated = await updateMediaField(
-                  file,
+                final updated = await galleryService.updateMediaField(
+                  file.uri,
                   fieldName,
                   newValue,
                 );

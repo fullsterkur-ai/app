@@ -8,7 +8,9 @@ import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/clickable.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/presentation/widgets/radio.dart';
-import 'package:app/services/gallery.service.dart';
+import 'package:app/services/gallery/abstract.service.dart';
+import 'package:app/services/gallery/offline.service.dart';
+import 'package:app/services/gallery/online.service.dart';
 import 'package:app/utils/media.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:app/utils/strings.dart';
@@ -26,6 +28,9 @@ class GalleryScreen extends StatefulWidget {
 }
 
 class _GalleryScreenState extends State<GalleryScreen> {
+  final GalleryService galleryService = kIsWeb
+      ? OnlineGalleryService()
+      : OfflineGalleryService();
   final List<(Uri, MediaMetadata)> _files = [];
   StreamSubscription<(Uri, MediaMetadata)>? _sub;
   String _mode = 'all';
@@ -33,7 +38,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   Future<void> _saveAndRefresh(XFile file) async {
     final metadata = MediaMetadata(date: DateTime.now());
-    final path = await saveMediaInGallery(file, metadata);
+    final path = await galleryService.saveMedia(file, metadata);
     if (mounted) {
       _loadGallery();
       await context.push<bool>(
@@ -152,7 +157,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
   void _loadGallery() {
     _sub?.cancel();
     _files.clear();
-    _sub = fetchGallery().listen((f) => setState(() => _files.add(f)));
+    _sub = galleryService.fetchGallery().listen(
+      (f) => setState(() => _files.add(f)),
+    );
   }
 
   @override
