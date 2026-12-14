@@ -4,12 +4,22 @@ import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/container.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:flutter/widgets.dart';
-import 'package:go_router/go_router.dart';
+import 'package:app/utils/notifications.dart';
+import 'package:toastification/toastification.dart';
+
+//import 'package:go_router/go_router.dart';
 
 class TrainingScreen extends StatelessWidget {
   const TrainingScreen({super.key, this.schedule});
-
   final Map<String, dynamic>? schedule;
+
+  void _showComingSoon(BuildContext context, String feature) {
+    showNotification(
+      context,
+      title: '$feature will be available soon.',
+      type: ToastificationType.info,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +71,7 @@ class TrainingScreen extends StatelessWidget {
             Button(
               text: 'Start training',
               variant: ButtonVariant.primary,
-              onTap: () {
+              /*onTap: () {
                 context.pushNamed(
                   'workout-execution',
                   extra: {
@@ -71,7 +81,8 @@ class TrainingScreen extends StatelessWidget {
                     'day_number': dayNumber,
                   },
                 );
-              },
+              },*/
+              onTap: () => _showComingSoon(context, 'workout'),
             ),
           ],
 
@@ -83,9 +94,10 @@ class TrainingScreen extends StatelessWidget {
           Button(
             text: 'New empty workout',
             variant: ButtonVariant.secondary,
-            onTap: () {
+            /*onTap: () {
               context.pushNamed('new-workout');
-            },
+            },*/
+            onTap: () => _showComingSoon(context, 'new-workout'),
           ),
 
           const SizedBox(height: 12),
@@ -93,9 +105,10 @@ class TrainingScreen extends StatelessWidget {
           Button(
             text: 'Create program',
             variant: ButtonVariant.secondary,
-            onTap: () {
+            /*onTap: () {
               context.pushNamed('create-program');
-            },
+            },*/
+            onTap: () => _showComingSoon(context, 'create-program'),
           ),
 
           const SizedBox(height: 12),
@@ -103,9 +116,10 @@ class TrainingScreen extends StatelessWidget {
           Button(
             text: 'Explore programs',
             variant: ButtonVariant.secondary,
-            onTap: () {
+            /*onTap: () {
               context.pushNamed('explore-programs');
-            },
+            },*/
+            onTap: () => _showComingSoon(context, 'explore-programs'),
           ),
 
           const SizedBox(height: 12),
@@ -113,9 +127,10 @@ class TrainingScreen extends StatelessWidget {
           Button(
             text: 'Training history',
             variant: ButtonVariant.secondary,
-            onTap: () {
+            /*onTap: () {
               context.pushNamed('training-history');
-            },
+            },*/
+            onTap: () => _showComingSoon(context, 'training-history'),
           ),
         ],
       ),
