@@ -7,8 +7,6 @@ import 'package:flutter/widgets.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:toastification/toastification.dart';
 
-//import 'package:go_router/go_router.dart';
-
 class TrainingScreen extends StatelessWidget {
   const TrainingScreen({super.key, this.schedule});
   final Map<String, dynamic>? schedule;
