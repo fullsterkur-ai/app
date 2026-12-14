@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/models/media_metadata.dart';
@@ -27,8 +26,8 @@ class GalleryScreen extends StatefulWidget {
 }
 
 class _GalleryScreenState extends State<GalleryScreen> {
-  final List<(File, MediaMetadata)> _files = [];
-  StreamSubscription<(File, MediaMetadata)>? _sub;
+  final List<(Uri, MediaMetadata)> _files = [];
+  StreamSubscription<(Uri, MediaMetadata)>? _sub;
   String _mode = 'all';
   String _selectedExercise = 'any exercise';
 
@@ -168,8 +167,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
     super.dispose();
   }
 
-  DateTime _dateOf(FileSystemEntity f) {
-    final d = f.statSync().modified;
+  DateTime _dateOf(MediaMetadata m) {
+    final d = m.date.toLocal();
     return DateTime(d.year, d.month, d.day);
   }
 
@@ -197,7 +196,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = <DateTime, List<(File, MediaMetadata)>>{};
+    final groups = <DateTime, List<(Uri, MediaMetadata)>>{};
     final exercises = <String>{};
     for (final item in _files) {
       final isVideo = isVideoFile(item.$1.path);
@@ -209,13 +208,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
               (_selectedExercise == 'any exercise' ||
                   _selectedExercise == exercise)) ||
           (_mode == 'pictures' && !isVideo)) {
-        (groups[_dateOf(item.$1)] ??= []).add(item);
+        (groups[_dateOf(item.$2)] ??= []).add(item);
       }
     }
     for (final list in groups.values) {
-      list.sort(
-        (a, b) => b.$1.statSync().modified.compareTo(a.$1.statSync().modified),
-      );
+      list.sort((a, b) => b.$2.date.compareTo(a.$2.date));
     }
     final days = groups.keys.toList()..sort((a, b) => b.compareTo(a));
 
@@ -338,10 +335,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
                           ),
                       itemCount: groups[d]!.length,
                       itemBuilder: (context, i) {
-                        final (file, metadata) = groups[d]![i];
+                        final (uri, metadata) = groups[d]![i];
                         return MediaTile(
-                          key: Key(file.path),
-                          fileEntity: file,
+                          key: Key(uri.toString()),
+                          uri: uri,
                           metadata: metadata,
                           onModified: _loadGallery,
                         );

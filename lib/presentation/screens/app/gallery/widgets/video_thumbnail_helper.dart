@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:app/core/constants/theme/colors.dart';
@@ -7,9 +6,10 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:video_thumbnail_fx/video_thumbnail_fx.dart';
 
 class VideoThumbnailHelper extends StatefulWidget {
-  const VideoThumbnailHelper({super.key, required this.fileEntity});
+  const VideoThumbnailHelper({super.key, required this.uri, this.headers});
 
-  final FileSystemEntity fileEntity;
+  final Uri uri;
+  final Map<String, String>? headers;
 
   @override
   State<VideoThumbnailHelper> createState() => _VideoThumbnailState();
@@ -17,8 +17,10 @@ class VideoThumbnailHelper extends StatefulWidget {
 
 class _VideoThumbnailState extends State<VideoThumbnailHelper> {
   Future<Uint8List?> loadThumbnail() async {
+    final uri = widget.uri;
     final thumbnail = await VideoThumbnail.thumbnailData(
-      video: widget.fileEntity.path,
+      video: uri.isScheme('file') ? uri.toFilePath() : uri.toString(),
+      headers: widget.headers,
     );
     return thumbnail;
   }
