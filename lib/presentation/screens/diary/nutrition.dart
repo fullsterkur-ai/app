@@ -11,11 +11,12 @@ import 'common.dart';
 import 'hydration.dart';
 
 const phases = ['Before', 'During', 'After'];
-const photos = [
-  'pre_training_carbs',
-  'during_training_hydration',
-  'post_training_recovery',
+const _phaseIcons = [
+  LucideIcons.flame,
+  LucideIcons.droplets,
+  LucideIcons.heart,
 ];
+const _phaseColors = [Color(0xfff5a623), AppColor.primary, Color(0xff4caf50)];
 
 const _mealTimingOptions = <(String, String)>[
   ('FASTED_OR_EMPTY', 'Empty stomach'),
@@ -25,19 +26,37 @@ const _mealTimingOptions = <(String, String)>[
   ('MORE_THAN_4_HOURS', '4h+ ago'),
 ];
 
-Widget phasePhoto(int phase) => ClipRRect(
-  borderRadius: BorderRadius.circular(10),
-  child: Image.asset(
-    'assets/images/nutrition/${photos[phase]}.jpg',
-    height: 124,
-    width: double.infinity,
-    fit: BoxFit.cover,
+Widget phaseBanner(int phase) => Container(
+  height: 64,
+  decoration: BoxDecoration(
+    borderRadius: BorderRadius.circular(10),
+    gradient: LinearGradient(
+      colors: [_phaseColors[phase].withValues(alpha: 0.25), AppColor.secondary],
+    ),
+  ),
+  child: Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    spacing: 8,
+    children: [
+      Icon(_phaseIcons[phase], color: _phaseColors[phase], size: 22),
+      Text(
+        const [
+          'Fuel up before training',
+          'Stay fuelled mid-session',
+          'Recover & rebuild',
+        ][phase],
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: _phaseColors[phase],
+        ),
+      ),
+    ],
   ),
 );
 
-Widget _quickMealPhoto(
+Widget _quickMealChip(
   BuildContext c,
-  String asset,
+  IconData icon,
   String label,
   String query,
 ) => Expanded(
@@ -55,36 +74,23 @@ Widget _quickMealPhoto(
         ),
       ),
     ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: Stack(
-        alignment: Alignment.bottomLeft,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColor.secondary,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColor.primary.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        spacing: 8,
         children: [
-          Image.asset(
-            asset,
-            height: 112,
-            width: double.infinity,
-            fit: BoxFit.cover,
-          ),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0xdd000000)],
-              ),
-            ),
+          Icon(icon, color: AppColor.primary, size: 18),
+          Expanded(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
             ),
           ),
         ],
@@ -283,16 +289,16 @@ class _NutritionState extends State<NutritionScreen> {
             Row(
               spacing: 10,
               children: [
-                _quickMealPhoto(
+                _quickMealChip(
                   c,
-                  'assets/images/nutrition/rice_curry.jpg',
-                  'Rice & Curry · Small Plate',
+                  LucideIcons.wheat,
+                  'Rice & Curry',
                   'Rice and curry',
                 ),
-                _quickMealPhoto(
+                _quickMealChip(
                   c,
-                  'assets/images/nutrition/banana_oats.jpg',
-                  'Banana & Oats · 1 Bowl',
+                  LucideIcons.croissant,
+                  'Oats & Banana',
                   'Oats',
                 ),
               ],
@@ -301,22 +307,17 @@ class _NutritionState extends State<NutritionScreen> {
             Row(
               spacing: 10,
               children: [
-                _quickMealPhoto(
+                _quickMealChip(
                   c,
-                  'assets/images/nutrition/chicken_rice.jpg',
-                  'Chicken & Rice Plate',
+                  LucideIcons.drumstick,
+                  'Chicken & Rice',
                   'Chicken breast',
                 ),
-                _quickMealPhoto(
-                  c,
-                  'assets/images/nutrition/rice_curry.jpg',
-                  'Rice & Curry + Eggs',
-                  'Egg',
-                ),
+                _quickMealChip(c, LucideIcons.egg, 'Eggs & Rice', 'Egg'),
               ],
             )
           else
-            phasePhoto(phase),
+            phaseBanner(phase),
           FutureBuilder<Map<String, dynamic>>(
             future: _plan,
             builder: (context, snapshot) {
@@ -1152,70 +1153,33 @@ class _FoodPickerState extends State<FoodPicker> {
           ),
         ),
         if (query.text.trim().isEmpty && selected == null)
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.25,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final item in const [
-                (
-                  'Rice & Curry',
-                  'Rice',
-                  'assets/images/nutrition/rice_curry.jpg',
-                ),
-                (
-                  'String Hoppers',
-                  'String hoppers',
-                  'assets/images/nutrition/string_hoppers.jpg',
-                ),
-                (
-                  'Banana & Oats',
-                  'Oats',
-                  'assets/images/nutrition/banana_oats.jpg',
-                ),
-                (
-                  'Chicken & Rice',
-                  'Chicken breast',
-                  'assets/images/nutrition/chicken_rice.jpg',
-                ),
+                ('Rice & Curry', 'Rice', LucideIcons.wheat),
+                ('Oats & Banana', 'Oats', LucideIcons.croissant),
+                ('Chicken & Rice', 'Chicken breast', LucideIcons.drumstick),
+                ('Eggs', 'Egg', LucideIcons.egg),
+                ('Bread & Toast', 'Bread', LucideIcons.sandwich),
+                ('Fruits', 'Fruit', LucideIcons.apple),
               ])
-                GestureDetector(
-                  onTap: () {
+                ActionChip(
+                  avatar: Icon(item.$3, size: 16, color: AppColor.primary),
+                  label: Text(
+                    item.$1,
+                    style: TextStyle(
+                      fontFamily: 'Rubik',
+                      fontSize: 13,
+                      color: AppColor.fonts.primary,
+                    ),
+                  ),
+                  backgroundColor: AppColor.secondary,
+                  onPressed: () {
                     query.text = item.$2;
                     search();
                   },
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      color: AppColor.secondary,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: Image.asset(item.$3, fit: BoxFit.cover),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
-                            ),
-                            child: Text(
-                              item.$1,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                 ),
             ],
           ),
