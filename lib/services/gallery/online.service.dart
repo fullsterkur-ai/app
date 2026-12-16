@@ -40,9 +40,20 @@ class OnlineGalleryService implements GalleryService {
   }
 
   @override
-  Future<MediaMetadata> updateMediaField(Uri file, String fieldName, value) {
-    // TODO: implement updateMediaField
-    throw UnimplementedError();
+  Future<MediaMetadata> updateMediaField(
+    Uri file,
+    String fieldName,
+    value,
+  ) async {
+    final filename = file.pathSegments.last.split('.')[0];
+    final response = await client.patch(
+      '/media/my/$filename',
+      body: {fieldName: value},
+    );
+    if (!response.success) throw Exception('Could not update');
+    final media = response.apiResponseBody['media'];
+    if (media == null) throw Exception('Invalid body in update response');
+    return MediaMetadata.fromJson(media);
   }
 
   Future<(String, String)> _getCloudMediaUploadMetadata() async {
