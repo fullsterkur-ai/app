@@ -43,8 +43,17 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
   Map<String, String>? _headers;
 
   Future<void> _handleDelete(BuildContext context, String path) async {
-    await galleryService.deleteMedia(path);
-    if (context.mounted) context.pop(true);
+    try {
+      await galleryService.deleteMedia(path);
+      if (context.mounted) context.pop(true);
+    } catch (err) {
+      print(err);
+      showNotification(
+        context,
+        title: 'An error occured, please try again later',
+        type: ToastificationType.error,
+      );
+    }
   }
 
   Future<void> _handleUploadToCloud(File file, MediaMetadata metadata) async {
@@ -66,7 +75,7 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
       if (mounted) {
         showNotification(
           context,
-          title: 'An error occured. Try again in a while',
+          title: 'An error occured, please try again later',
           type: ToastificationType.error,
         );
       }
@@ -143,16 +152,25 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
                   'int' => num.tryParse(controller.text)?.toInt(),
                   _ => pending,
                 };
-                final updated = await galleryService.updateMediaField(
-                  file.uri,
-                  fieldName,
-                  newValue,
-                );
-                if (!mounted || !sheetContext.mounted) return;
-                setState(() => _metadata = updated);
-                Navigator.of(sheetContext)
-                  ..pop(true)
-                  ..pop(true);
+                try {
+                  final updated = await galleryService.updateMediaField(
+                    file.uri,
+                    fieldName,
+                    newValue,
+                  );
+                  if (!mounted || !sheetContext.mounted) return;
+                  setState(() => _metadata = updated);
+                  Navigator.of(sheetContext)
+                    ..pop(true)
+                    ..pop(true);
+                } catch (err) {
+                  print(err);
+                  showNotification(
+                    context,
+                    title: 'An error occured, please try again later',
+                    type: ToastificationType.error,
+                  );
+                }
               },
             ),
           ],
