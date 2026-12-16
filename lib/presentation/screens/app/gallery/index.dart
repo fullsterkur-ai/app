@@ -19,6 +19,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:toastification/toastification.dart';
 
 class GalleryScreen extends StatefulWidget {
   const GalleryScreen({super.key});
@@ -115,6 +116,37 @@ class _GalleryScreenState extends State<GalleryScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> handleGallerySync() async {
+    if (kIsWeb) return;
+    try {
+      if (mounted) {
+        showNotification(
+          context,
+          title: 'Syncing in progress...',
+          type: ToastificationType.info,
+        );
+      }
+      await (galleryService as OfflineGalleryService).syncMediaToDevice();
+      _loadGallery();
+      if (mounted) {
+        showNotification(
+          context,
+          title: 'Sync successful!',
+          type: ToastificationType.success,
+        );
+      }
+    } catch (error) {
+      print(error);
+      if (mounted) {
+        showNotification(
+          context,
+          title: 'An error occured, please try again later.',
+          type: ToastificationType.error,
+        );
+      }
+    }
   }
 
   void openLiftFilterMenu(Set<String> exercises) {
@@ -257,12 +289,25 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       ),
                     ],
                   ),
-                  Clickable(
-                    onTap: handleAddMedia,
-                    child: const Icon(
-                      LucideIcons.plus,
-                      color: AppColor.primary,
-                    ),
+                  Row(
+                    spacing: 14,
+                    children: [
+                      if (!kIsWeb)
+                        Clickable(
+                          onTap: handleGallerySync,
+                          child: Icon(
+                            LucideIcons.cloud_sync,
+                            color: AppColor.fonts.secondary,
+                          ),
+                        ),
+                      Clickable(
+                        onTap: handleAddMedia,
+                        child: const Icon(
+                          LucideIcons.plus,
+                          color: AppColor.primary,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

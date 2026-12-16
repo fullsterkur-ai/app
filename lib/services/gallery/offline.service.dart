@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:app/core/clients/api.dart';
 import 'package:app/services/gallery/online.service.dart';
 import 'package:app/utils/media.dart';
 import 'package:path/path.dart' as p;
+import 'package:http/http.dart' as http;
 import 'package:app/models/media_metadata.dart';
 import 'package:app/services/gallery/abstract.service.dart';
 import 'package:image_picker/image_picker.dart';
@@ -75,6 +77,60 @@ class OfflineGalleryService implements GalleryService {
       metadata,
     );
     return await updateMediaField(file.uri, 'url', url);
+  }
+
+  Future<void> syncMediaToDevice() async {
+    final cloudService = OnlineGalleryService();
+    final cloudGallery = await cloudService.fetchGallery().toList();
+    final remote = {
+      for (final (uri, metadata) in cloudGallery)
+        uri.toString(): (uri, metadata),
+    };
+
+    final local = await _readMetadata();
+    final syncedUrls = <String>{};
+
+    // Update already synced items, and unlink remotely deleted ones
+    for (final entry in local.entries.toList()) {
+      final url = entry.value.url?.toString();
+      if (url == null) continue;
+
+      final match = remote[url];
+      if (match != null) syncedUrls.add(url);
+
+      local[entry.key] = MediaMetadata.fromJson({
+        ...(match?.$2 ?? entry.value).toJson(),
+        'url': match == null ? null : url,
+      });
+    }
+    await _writeMetadata(local);
+
+    // Download new items
+    final httpClient = http.Client();
+    try {
+      final headers = await ApiClient().defaultHeaders;
+
+      for (final MapEntry(key: url, value: (uri, metadata)) in remote.entries) {
+        if (syncedUrls.contains(url)) continue;
+
+        final response = await httpClient.get(uri, headers: headers);
+        if (response.statusCode != 200) {
+          print('Failed to download $uri: ${response.statusCode}');
+          continue;
+        }
+
+        await saveMedia(
+          XFile.fromData(
+            response.bodyBytes,
+            mimeType: response.headers['content-type'],
+            path: uri.path,
+          ),
+          MediaMetadata.fromJson({...metadata.toJson(), 'url': url}),
+        );
+      }
+    } finally {
+      httpClient.close();
+    }
   }
 
   Future<File> _metadataFile() async {
