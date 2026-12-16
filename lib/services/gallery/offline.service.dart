@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:app/services/gallery/online.service.dart';
+import 'package:app/utils/media.dart';
 import 'package:path/path.dart' as p;
 import 'package:app/models/media_metadata.dart';
 import 'package:app/services/gallery/abstract.service.dart';
@@ -64,6 +66,15 @@ class OfflineGalleryService implements GalleryService {
     all[key] = updated;
     await _writeMetadata(all);
     return updated;
+  }
+
+  Future<MediaMetadata> uploadToCloud(File file, MediaMetadata metadata) async {
+    final cloudService = OnlineGalleryService();
+    final url = await cloudService.saveMedia(
+      XFile.fromData(file.readAsBytesSync(), mimeType: mimeTypeOf(file.path)),
+      metadata,
+    );
+    return await updateMediaField(file.uri, 'url', url);
   }
 
   Future<File> _metadataFile() async {

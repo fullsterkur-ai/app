@@ -23,6 +23,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
+import 'package:toastification/toastification.dart';
 
 final client = ApiClient();
 
@@ -44,6 +45,32 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
   Future<void> _handleDelete(BuildContext context, String path) async {
     await galleryService.deleteMedia(path);
     if (context.mounted) context.pop(true);
+  }
+
+  Future<void> _handleUploadToCloud(File file, MediaMetadata metadata) async {
+    if (kIsWeb) return;
+    if (metadata.url != null) return;
+    try {
+      final updated = await (galleryService as OfflineGalleryService)
+          .uploadToCloud(file, metadata);
+      setState(() => _metadata = updated);
+      if (mounted) {
+        showNotification(
+          context,
+          title: 'Uploaded to cloud',
+          type: ToastificationType.success,
+        );
+      }
+    } catch (error) {
+      print(error);
+      if (mounted) {
+        showNotification(
+          context,
+          title: 'An error occured. Try again in a while',
+          type: ToastificationType.error,
+        );
+      }
+    }
   }
 
   String? getPathFromContext() {
@@ -292,9 +319,26 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
                     ],
                   ),
                 ),
-                Clickable(
-                  child: const Icon(LucideIcons.trash, color: AppColor.danger),
-                  onTap: () => _handleDelete(context, path),
+                Row(
+                  spacing: 14,
+                  children: [
+                    Clickable(
+                      child: Icon(
+                        metadata.url == null
+                            ? LucideIcons.cloud_upload
+                            : LucideIcons.cloud_check,
+                        color: AppColor.fonts.secondary,
+                      ),
+                      onTap: () => _handleUploadToCloud(File(path), metadata),
+                    ),
+                    Clickable(
+                      child: const Icon(
+                        LucideIcons.trash,
+                        color: AppColor.danger,
+                      ),
+                      onTap: () => _handleDelete(context, path),
+                    ),
+                  ],
                 ),
               ],
             ),
