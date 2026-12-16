@@ -9,9 +9,11 @@ class OnlineGalleryService implements GalleryService {
   final ApiClient client = ApiClient();
 
   @override
-  Future<void> deleteMedia(String path) {
-    // TODO: implement deleteMedia
-    throw UnimplementedError();
+  Future<void> deleteMedia(String path) async {
+    final uri = Uri.parse(path);
+    final filename = uri.pathSegments.last.split('.')[0];
+    final response = await client.delete('/media/my/$filename');
+    if (!response.success) throw Exception('Could not delete');
   }
 
   @override
