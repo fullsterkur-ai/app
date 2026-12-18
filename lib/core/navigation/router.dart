@@ -1,5 +1,6 @@
 import 'package:app/core/clients/secure_storage.dart';
 import 'package:app/core/navigation/app_shell_route.dart';
+import 'package:app/core/navigation/diary_shell_route.dart';
 import 'package:app/presentation/screens/components/index.dart';
 import 'package:app/presentation/screens/loading/index.dart';
 import 'package:app/presentation/screens/onboarding/index.dart';
@@ -114,5 +115,6 @@ final GoRouter appRouter = GoRouter(
       ],
     ),
     appShellRoute,
+    diaryShellRoute,
   ],
 );
