@@ -3,7 +3,11 @@ import 'dart:convert';
 
 import 'package:app/core/clients/api.dart';
 import 'package:app/presentation/widgets/buttons.dart';
+import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
 import 'package:app/presentation/widgets/heading.dart';
+import 'package:app/presentation/widgets/inputs/base.dart';
+import 'package:app/presentation/widgets/inputs/text_input.dart';
+import 'package:app/utils/notifications.dart';
 import 'package:app/services/nutrition_plan.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
@@ -16,7 +20,7 @@ const _phaseIcons = [
   LucideIcons.droplets,
   LucideIcons.heart,
 ];
-const _phaseColors = [Color(0xfff5a623), AppColor.primary, Color(0xff4caf50)];
+const _phaseColors = [AppColor.warning, AppColor.primary, AppColor.success];
 
 const _mealTimingOptions = <(String, String)>[
   ('FASTED_OR_EMPTY', 'Empty stomach'),
@@ -229,30 +233,14 @@ class _NutritionState extends State<NutritionScreen> {
             children: [
               for (var i = 0; i < 3; i++)
                 Expanded(
-                  child: GestureDetector(
+                  child: SelectableTile(
+                    // Athlete-facing labels; engine phase keys stay in `phases`.
+                    label: const ['Before', 'Now', 'After'][i],
+                    selected: phase == i,
+                    pill: true,
+                    background: Colors.transparent,
+                    padding: const EdgeInsets.symmetric(vertical: 9),
                     onTap: () => setState(() => phase = i),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 9),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: phase == i
-                            ? AppColor.primary
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        // Athlete-facing labels; engine phase keys stay in `phases`.
-                        const ['Before', 'Now', 'After'][i],
-                        style: TextStyle(
-                          fontFamily: 'Rubik',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
-                          color: phase == i
-                              ? Colors.white
-                              : AppColor.fonts.secondary,
-                        ),
-                      ),
-                    ),
                   ),
                 ),
             ],
@@ -267,9 +255,7 @@ class _NutritionState extends State<NutritionScreen> {
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: phase == 1
-                      ? AppColor.primary
-                      : const Color(0xfff5a623),
+                  color: phase == 1 ? AppColor.primary : AppColor.warning,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -427,7 +413,6 @@ class _NutritionState extends State<NutritionScreen> {
                                     label: Text(
                                       label,
                                       style: TextStyle(
-                                        fontFamily: 'Rubik',
                                         fontSize: 12.5,
                                         color: AppColor.fonts.primary,
                                       ),
@@ -568,17 +553,18 @@ class _NutritionState extends State<NutritionScreen> {
                   color: AppColor.danger,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   spacing: 6,
                   children: [
-                    Icon(Icons.delete_outline, color: Colors.white, size: 20),
-                    Text(
+                    Icon(
+                      Icons.delete_outline,
+                      color: AppColor.fonts.primary,
+                      size: 20,
+                    ),
+                    const Text(
                       'Delete',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -606,8 +592,8 @@ class _NutritionState extends State<NutritionScreen> {
     final Color fill = isFluid
         ? AppColor.primary
         : isProtein
-        ? const Color(0xff27ae60)
-        : const Color(0xfff5a623);
+        ? AppColor.success
+        : AppColor.warning;
 
     final int vesselCount;
     final double lastFill;
@@ -843,50 +829,44 @@ class _NutritionState extends State<NutritionScreen> {
 Future<void> editFood(BuildContext c, AthleteDiary diary, Entry e) async {
   final grams = TextEditingController(text: e['grams'].toString());
   var time = entryTime(e);
-  final decision = await showDialog<String>(
-    context: c,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, update) => AlertDialog(
-        backgroundColor: AppColor.secondary,
-        title: Text(e['name']),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            TextField(
+  final decision = await showAppBottomSheet<String>(
+    c,
+    child: StatefulBuilder(
+      builder: (ctx, update) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          title(e['name']),
+          TextInput(
+            inputProperties: InputProperties(
+              label: 'Amount (grams)',
               controller: grams,
-              decoration: const InputDecoration(labelText: 'Amount (grams)'),
-              keyboardType: TextInputType.number,
-              onChanged: (_) => update(() {}),
             ),
-            Button(
-              text: 'Time · ${stamp(ctx, time)}',
-              variant: ButtonVariant.secondary,
-              onTap: () async {
-                final t = await pickTime(ctx, time);
-                if (t != null && ctx.mounted) update(() => time = t);
-              },
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, 'delete'),
-            child: Text(
-              'Delete',
-              style: TextStyle(color: AppColor.fonts.danger),
-            ),
+            inputFormatters: [Input.digitsOnlyTextInputFormatter],
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+          Button(
+            text: 'Time · ${stamp(ctx, time)}',
+            variant: ButtonVariant.secondary,
+            onTap: () async {
+              final t = await pickTime(ctx, time);
+              if (t != null && ctx.mounted) update(() => time = t);
+            },
           ),
-          TextButton(
-            onPressed: positiveGrams(grams.text) == null
-                ? null
-                : () => Navigator.pop(ctx, 'save'),
-            child: const Text('Save'),
+          Button(
+            text: 'Save',
+            onTap: () {
+              if (positiveGrams(grams.text) == null) {
+                message(ctx, 'Enter an amount in grams.');
+                return;
+              }
+              Navigator.pop(ctx, 'save');
+            },
+          ),
+          Button(
+            text: 'Delete',
+            variant: ButtonVariant.danger_secondary,
+            onTap: () => Navigator.pop(ctx, 'delete'),
           ),
         ],
       ),
@@ -905,6 +885,7 @@ Future<void> editFood(BuildContext c, AthleteDiary diary, Entry e) async {
       ),
     );
   }
+  grams.dispose();
 }
 
 double? positiveGrams(String text) {
@@ -1014,6 +995,8 @@ class _FoodPickerState extends State<FoodPicker> {
   @override
   void initState() {
     super.initState();
+    query.addListener(_onQueryChanged);
+    amount.addListener(_onAmountChanged);
     final initialQ = widget.requirement?['initialQuery'];
     if (initialQ is String && initialQ.trim().isNotEmpty) {
       query.text = initialQ.trim();
@@ -1021,10 +1004,18 @@ class _FoodPickerState extends State<FoodPicker> {
     search(initial: true);
   }
 
+  void _onQueryChanged() => search();
+
+  void _onAmountChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     revision++;
     debounce?.cancel();
+    query.removeListener(_onQueryChanged);
+    amount.removeListener(_onAmountChanged);
     query.dispose();
     amount.dispose();
     super.dispose();
@@ -1144,12 +1135,15 @@ class _FoodPickerState extends State<FoodPicker> {
             ),
             hint('Select a food below to see a suggested portion.'),
           ]),
-        TextField(
-          controller: query,
-          onChanged: (_) => search(),
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search),
-            labelText: 'Search food or meal...',
+        TextInput(
+          inputProperties: InputProperties(
+            label: 'Search food or meal',
+            placeholder: 'Rice, oats, chicken...',
+            controller: query,
+          ),
+          prefix: const Padding(
+            padding: EdgeInsets.only(left: 8),
+            child: Icon(Icons.search, size: 18, color: AppColor.primary),
           ),
         ),
         if (query.text.trim().isEmpty && selected == null)
@@ -1170,7 +1164,6 @@ class _FoodPickerState extends State<FoodPicker> {
                   label: Text(
                     item.$1,
                     style: TextStyle(
-                      fontFamily: 'Rubik',
                       fontSize: 13,
                       color: AppColor.fonts.primary,
                     ),
@@ -1198,10 +1191,7 @@ class _FoodPickerState extends State<FoodPicker> {
                 ChoiceChip(
                   label: Text(
                     cat == 'Carbohydrates' ? 'Carbs' : cat,
-                    style: TextStyle(
-                      fontFamily: 'Rubik',
-                      color: AppColor.fonts.primary,
-                    ),
+                    style: TextStyle(color: AppColor.fonts.primary),
                   ),
                   selected: category == cat,
                   showCheckmark: false,
@@ -1260,7 +1250,7 @@ class _FoodPickerState extends State<FoodPicker> {
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: grams != null && (grams - unit.$2).abs() < 1
-                              ? Colors.white
+                              ? AppColor.fonts.primary
                               : AppColor.fonts.secondary,
                         ),
                       ),
@@ -1282,15 +1272,12 @@ class _FoodPickerState extends State<FoodPicker> {
                   icon: const Icon(Icons.remove_circle_outline),
                 ),
                 Expanded(
-                  child: TextField(
-                    controller: amount,
-                    onChanged: (_) => setState(() {}),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  child: TextInput(
+                    inputProperties: InputProperties(
+                      label: 'Amount eaten (grams)',
+                      controller: amount,
                     ),
-                    decoration: const InputDecoration(
-                      labelText: 'Amount eaten (grams)',
-                    ),
+                    inputFormatters: [Input.digitsOnlyTextInputFormatter],
                   ),
                 ),
                 IconButton(
@@ -1418,7 +1405,7 @@ class _FoodPickerState extends State<FoodPicker> {
                                                 preset.$2)
                                             .abs() <=
                                         10)
-                            ? Colors.white
+                            ? AppColor.fonts.primary
                             : AppColor.fonts.secondary,
                       ),
                     ),
