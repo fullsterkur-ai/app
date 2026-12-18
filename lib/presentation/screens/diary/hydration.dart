@@ -1,112 +1,17 @@
 import 'dart:convert';
 
+import 'package:app/core/constants/theme/fonts.dart';
+import 'package:app/presentation/screens/diary/widgets/bottle.dart';
+import 'package:app/presentation/screens/diary/widgets/callout.dart';
+import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
+import 'package:app/presentation/screens/diary/widgets/step_circle.dart';
 import 'package:app/presentation/widgets/buttons.dart';
+import 'package:app/presentation/widgets/inputs/base.dart';
+import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/services/nutrition_plan.dart';
+import 'package:app/utils/notifications.dart';
 
 import 'common.dart';
-
-class Bottle extends StatelessWidget {
-  const Bottle(this.ml, {super.key, this.small = false, this.glow = false});
-  final int ml;
-  final bool small;
-  final bool glow;
-
-  @override
-  Widget build(BuildContext context) {
-    final height =
-        (ml <= 250
-            ? 52
-            : ml <= 500
-            ? 64
-            : ml <= 750
-            ? 72
-            : 80) *
-        (small ? 0.5 : 1.0);
-    return Semantics(
-      label: '$ml ml bottle',
-      child: SizedBox(
-        width: height * .46,
-        height: height,
-        child: CustomPaint(painter: _BottleArt(glow: glow)),
-      ),
-    );
-  }
-}
-
-class _BottleArt extends CustomPainter {
-  const _BottleArt({this.glow = false});
-  final bool glow;
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    canvas.scale(s.width / 26, s.height / 60);
-    final body = Path()
-      ..moveTo(9, 7)
-      ..lineTo(17, 7)
-      ..quadraticBezierTo(17, 12, 21, 16)
-      ..quadraticBezierTo(23, 20, 23, 25)
-      ..lineTo(23, 55)
-      ..quadraticBezierTo(23, 59, 19, 59)
-      ..lineTo(7, 59)
-      ..quadraticBezierTo(3, 59, 3, 55)
-      ..lineTo(3, 25)
-      ..quadraticBezierTo(3, 19, 6, 15)
-      ..quadraticBezierTo(9, 11, 9, 7)
-      ..close();
-
-    if (glow) {
-      canvas.drawPath(
-        body,
-        Paint()
-          ..color = AppColor.primary.withValues(alpha: 0.45)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5),
-      );
-    }
-    canvas.drawPath(body, Paint()..color = const Color(0xff102c44));
-    canvas.save();
-    canvas.clipPath(body);
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, 22)
-        ..quadraticBezierTo(7, 18, 13, 22)
-        ..quadraticBezierTo(19, 25, 26, 21)
-        ..lineTo(26, 60)
-        ..lineTo(0, 60)
-        ..close(),
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xff52c4ff), Color(0xff138cf5), Color(0xff0d62b8)],
-        ).createShader(const Rect.fromLTWH(0, 0, 26, 60)),
-    );
-    canvas.drawLine(
-      const Offset(7, 19),
-      const Offset(7, 52),
-      Paint()
-        ..color = Colors.white30
-        ..strokeWidth = 1.6,
-    );
-    canvas.restore();
-    canvas.drawPath(
-      body,
-      Paint()
-        ..color = const Color(0xff5ec0ff)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(8, 2, 10, 6),
-        const Radius.circular(1.8),
-      ),
-      Paint()..color = const Color(0xff2397f5),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_BottleArt old) => old.glow != glow;
-}
 
 String volume(int ml) => ml >= 1000
     ? '${double.parse((ml / 1000).toStringAsFixed(3))} L'.replaceFirst(
@@ -115,27 +20,25 @@ String volume(int ml) => ml >= 1000
       )
     : '$ml ml';
 
-Future<void> quickDrink(BuildContext c) {
+/// Opens hydration logging as a sheet on top of the current screen.
+Future<void> quickDrink(BuildContext c, {Entry? edit}) {
   final diary = DiaryScope.of(c);
-  return showModalBottomSheet(
-    context: c,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: AppColor.secondary,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-    ),
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-      child: FractionallySizedBox(
-        heightFactor: .84,
-        child: ctx.getInheritedWidgetOfExactType<DiaryScope>() != null
-            ? const HydrationScreen(quick: true)
-            : DiaryScope(
-                diary: diary,
-                child: const HydrationScreen(quick: true),
-              ),
-      ),
+  return showAppBottomSheet<void>(
+    c,
+    child: Builder(
+      builder: (ctx) {
+        final media = MediaQuery.of(ctx);
+        final screen = HydrationScreen(quick: true, edit: edit);
+        return SizedBox(
+          height: (media.size.height * .8 - media.viewInsets.bottom).clamp(
+            260.0,
+            media.size.height,
+          ),
+          child: ctx.getInheritedWidgetOfExactType<DiaryScope>() != null
+              ? screen
+              : DiaryScope(diary: diary, child: screen),
+        );
+      },
     ),
   );
 }
@@ -164,6 +67,7 @@ class _HydrationState extends State<HydrationScreen> {
   @override
   void initState() {
     super.initState();
+    _customCtrl.addListener(() => setState(() {}));
     final e = widget.edit;
     if (e != null) {
       final ml = (e['ml'] as num?)?.toInt() ?? 500;
@@ -234,7 +138,6 @@ class _HydrationState extends State<HydrationScreen> {
 
     return DiaryPage(
       [
-        // Image 7 top dark guidance banner pill
         if (!widget.quick)
           FutureBuilder<Map<String, dynamic>>(
             future: _planFuture,
@@ -242,50 +145,20 @@ class _HydrationState extends State<HydrationScreen> {
               final hyd =
                   snapshot.data?['hydration_summary'] as Map<String, dynamic>?;
               final target = hyd?['pre_workout_ml_range']?.toString();
-              final bannerText = upcoming != null
-                  ? 'Drink ${target?.isNotEmpty == true ? target : '500 ml'} before ${clockText(c, entryTime(upcoming))} workout'
-                  : 'Today’s intake: ${volume(diary.fluidMl)} · ${hyd?['primary_fluid_type'] ?? 'Water'}';
-              return Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 11,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xff102235),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppColor.primary.withValues(alpha: 0.45),
-                  ),
-                ),
-                child: Row(
-                  spacing: 10,
-                  children: [
-                    const Icon(
-                      Icons.water_drop_rounded,
-                      color: AppColor.primary,
-                      size: 18,
-                    ),
-                    Expanded(
-                      child: Text(
-                        bannerText,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              return Callout(
+                icon: Icons.water_drop_rounded,
+                body: upcoming != null
+                    ? 'Drink ${target?.isNotEmpty == true ? target : '500 ml'} before ${clockText(c, entryTime(upcoming))} workout'
+                    : 'Today’s intake: ${volume(diary.fluidMl)} · ${hyd?['primary_fluid_type'] ?? 'Water'}',
               );
             },
           ),
 
-        // Image 7 hero glowing bottle + quantity stepper card
+        // Hero bottle preview + quantity stepper
         Panel([
           Row(
             spacing: 12,
             children: [
-              // Glowing blue bottle preview (1-3 bottles)
               SizedBox(
                 width: 76,
                 child: FittedBox(
@@ -311,15 +184,10 @@ class _HydrationState extends State<HydrationScreen> {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Text(
+                      child: title(
                         _totalMl > 0
                             ? '${volume(_totalMl)} Selected'
                             : 'Select bottles',
-                        style: const TextStyle(
-                          fontFamily: 'Rubik',
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
                       ),
                     ),
                     hint(
@@ -327,28 +195,27 @@ class _HydrationState extends State<HydrationScreen> {
                           ? '$_bottleCount × ${volume(_unitMl)} ${_type.toLowerCase()}'
                           : 'Enter custom ml below',
                     ),
-                    const SizedBox(height: 2),
                     Row(
                       spacing: 10,
                       children: [
-                        _circleStep(
-                          Icons.remove,
-                          'Remove $_selectedMl ml bottle',
-                          _bottleCount > 0
+                        StepCircle(
+                          icon: Icons.remove,
+                          tooltip: 'Remove $_selectedMl ml bottle',
+                          onTap: _bottleCount > 0
                               ? () => setState(() => _bottleCount--)
                               : null,
                         ),
                         Text(
                           '$_bottleCount',
-                          style: const TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
+                          style: TextStyle(
+                            fontSize: AppFont.header.secondary,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                        _circleStep(
-                          Icons.add,
-                          'Add $_selectedMl ml bottle',
-                          _bottleCount < 20
+                        StepCircle(
+                          icon: Icons.add,
+                          tooltip: 'Add $_selectedMl ml bottle',
+                          onTap: _bottleCount < 20
                               ? () => setState(() => _bottleCount++)
                               : null,
                         ),
@@ -361,142 +228,67 @@ class _HydrationState extends State<HydrationScreen> {
           ),
         ]),
 
-        // 4 clean bottle size selector tiles + Custom
+        // Bottle size selector
         Row(
           spacing: 8,
           children: [
             for (final ml in _sizes)
               Expanded(
-                child: GestureDetector(
+                child: SelectableTile(
+                  label: ml == 1000 ? '1L' : '${ml}ml',
+                  selected: !_customMode && _selectedMl == ml,
+                  background: AppColor.secondary,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   onTap: () => setState(() {
                     _customMode = false;
                     _selectedMl = ml;
                     if (_bottleCount == 0) _bottleCount = 1;
                   }),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: !_customMode && _selectedMl == ml
-                          ? AppColor.primary
-                          : AppColor.secondary,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      ml == 1000 ? '1L' : '${ml}ml',
-                      style: TextStyle(
-                        fontFamily: 'Rubik',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                        color: !_customMode && _selectedMl == ml
-                            ? Colors.white
-                            : AppColor.fonts.secondary,
-                      ),
-                    ),
-                  ),
                 ),
               ),
           ],
         ),
 
-        // Drink type pills + Custom ml toggle (Image 6 & 7)
+        // Drink type + custom amount
         Panel([
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (final t in _types)
-                GestureDetector(
+                SelectableTile(
+                  label: t,
+                  selected: _type == t,
+                  pill: true,
                   onTap: () => setState(() => _type = t),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _type == t
-                          ? AppColor.primary
-                          : AppColor.background,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      t,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        color: _type == t
-                            ? Colors.white
-                            : AppColor.fonts.secondary,
-                      ),
-                    ),
-                  ),
                 ),
-              GestureDetector(
+              SelectableTile(
+                label: 'Custom ml',
+                selected: _customMode,
+                pill: true,
                 onTap: () => setState(() {
                   _customMode = !_customMode;
                   if (_customMode && _bottleCount == 0) _bottleCount = 1;
                 }),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _customMode ? AppColor.primary : AppColor.background,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'Custom ml',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                      color: _customMode
-                          ? Colors.white
-                          : AppColor.fonts.secondary,
-                    ),
-                  ),
-                ),
               ),
             ],
           ),
           if (_customMode)
-            TextField(
-              controller: _customCtrl,
-              keyboardType: TextInputType.number,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                labelText: 'Custom amount (ml)',
-                hintText: 'e.g. 350',
+            TextInput(
+              inputProperties: InputProperties(
+                label: 'Custom amount (ml)',
+                placeholder: 'e.g. 350',
+                controller: _customCtrl,
               ),
+              inputFormatters: [Input.digitsOnlyTextInputFormatter],
             ),
         ]),
 
         if (widget.quick)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xff2c2519),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: const Color(0xfff5a623).withValues(alpha: 0.4),
-              ),
-            ),
-            child: const Row(
-              spacing: 8,
-              children: [
-                Icon(
-                  Icons.warning_amber_rounded,
-                  color: Color(0xfff5a623),
-                  size: 18,
-                ),
-                Expanded(
-                  child: Text(
-                    'Sip small amounts during rest between sets.',
-                    style: TextStyle(fontSize: 12.5),
-                  ),
-                ),
-              ],
-            ),
+          const Callout(
+            icon: Icons.warning_amber_rounded,
+            tone: CalloutTone.warning,
+            body: 'Sip small amounts during rest between sets.',
           ),
 
         if (!widget.quick)
@@ -507,10 +299,10 @@ class _HydrationState extends State<HydrationScreen> {
                 Expanded(child: title('Today’s intake')),
                 Text(
                   volume(diary.fluidMl),
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xff52c4ff),
+                  style: TextStyle(
+                    fontSize: AppFont.header.tertiary,
+                    fontWeight: FontWeight.bold,
+                    color: AppColor.fonts.info,
                   ),
                 ),
               ],
@@ -520,14 +312,14 @@ class _HydrationState extends State<HydrationScreen> {
               Row(
                 spacing: 8,
                 children: [
-                  Text('${s.value} × ${volume(s.key)}'),
+                  hint('${s.value} × ${volume(s.key)}'),
                   Expanded(
                     child: Wrap(
                       spacing: 4,
                       children: [
                         for (var i = 0; i < s.value.clamp(0, 10); i++)
                           Bottle(s.key, small: true),
-                        if (s.value > 10) Text('+${s.value - 10}'),
+                        if (s.value > 10) hint('+${s.value - 10}'),
                       ],
                     ),
                   ),
@@ -550,9 +342,9 @@ class _HydrationState extends State<HydrationScreen> {
                     color: AppColor.danger,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.delete_outline,
-                    color: Colors.white,
+                    color: AppColor.fonts.primary,
                     size: 20,
                   ),
                 ),
@@ -561,23 +353,7 @@ class _HydrationState extends State<HydrationScreen> {
                 child: link(
                   '${e['count']} × ${volume(e['ml'])}',
                   Icons.water_drop_outlined,
-                  () => showModalBottomSheet(
-                    context: c,
-                    isScrollControlled: true,
-                    useSafeArea: true,
-                    backgroundColor: AppColor.secondary,
-                    builder: (ctx) => FractionallySizedBox(
-                      heightFactor: .88,
-                      child:
-                          ctx.getInheritedWidgetOfExactType<DiaryScope>() !=
-                              null
-                          ? HydrationScreen(quick: true, edit: e)
-                          : DiaryScope(
-                              diary: diary,
-                              child: HydrationScreen(quick: true, edit: e),
-                            ),
-                    ),
-                  ),
+                  () => quickDrink(c, edit: e),
                   subtitle: "${e['type']} · ${stamp(c, entryTime(e))}",
                 ),
               ),
@@ -645,32 +421,4 @@ class _HydrationState extends State<HydrationScreen> {
       ),
     );
   }
-
-  Widget _circleStep(IconData icon, String tooltip, VoidCallback? onTap) =>
-      Tooltip(
-        message: tooltip,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: AppColor.background,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: onTap != null
-                    ? AppColor.fonts.secondary.withValues(alpha: 0.35)
-                    : Colors.transparent,
-              ),
-            ),
-            child: Icon(
-              icon,
-              size: 18,
-              color: onTap != null
-                  ? AppColor.fonts.primary
-                  : AppColor.fonts.secondary.withValues(alpha: 0.4),
-            ),
-          ),
-        ),
-      );
 }
