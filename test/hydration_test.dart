@@ -1,4 +1,6 @@
 import 'package:app/presentation/screens/diary/hydration.dart';
+import 'package:app/presentation/widgets/inputs/text_input.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:app/services/athlete_diary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +60,26 @@ void main() {
 
     await pumpHydration(tester, diary);
     expect(find.text('Today’s intake'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await dispose(tester);
+  });
+
+  testWidgets('a custom amount is typed into the shared text input', (
+    tester,
+  ) async {
+    final diary = makeDiary();
+
+    await pumpHydration(tester, diary);
+    await tester.tap(find.text('Custom ml'));
+    await tester.pump();
+
+    expect(find.byType(TextInput), findsOneWidget);
+
+    await tester.enterText(find.byType(CupertinoTextField), '350');
+    await tester.pump();
+
+    expect(find.textContaining('350 ml'), findsWidgets);
     expect(tester.takeException(), isNull);
 
     await dispose(tester);

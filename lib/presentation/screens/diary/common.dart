@@ -3,7 +3,10 @@ import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/container.dart';
 import 'package:app/presentation/widgets/heading.dart';
+import 'package:app/presentation/widgets/inputs/base.dart';
+import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/services/athlete_diary.dart';
+import 'package:app/utils/notifications.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -50,8 +53,11 @@ class Panel extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => AppContainer(
+    // Material defaults its text style to the light theme, which renders
+    // near-black text on the dark panel. Keep the app's root typography.
     child: Material(
       type: MaterialType.transparency,
+      textStyle: DefaultTextStyle.of(context).style,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
@@ -66,9 +72,8 @@ Widget title(String text) => SecondaryHeading(text: text);
 Text hint(String text) => Text(
   text,
   style: TextStyle(
-    fontFamily: 'Rubik',
     color: AppColor.fonts.secondary,
-    fontSize: 13.5,
+    fontSize: AppFont.normal,
     height: 1.35,
   ),
 );
@@ -83,7 +88,6 @@ Widget link(String text, IconData icon, VoidCallback tap, {String? subtitle}) =>
       title: Text(
         text,
         style: TextStyle(
-          fontFamily: 'Rubik',
           fontWeight: FontWeight.w600,
           color: AppColor.fonts.primary,
         ),
@@ -160,11 +164,7 @@ Future<DateTime?> pickTime(
   return picked;
 }
 
-void message(BuildContext c, String text) {
-  ScaffoldMessenger.of(c)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
-}
+void message(BuildContext c, String text) => showNotification(c, title: text);
 
 Future<bool> save(BuildContext c, Future<void> Function() write) async {
   try {
@@ -254,7 +254,6 @@ class MoodPicker extends StatelessWidget {
                         value,
                         maxLines: 1,
                         style: TextStyle(
-                          fontFamily: 'Rubik',
                           fontSize: AppFont.normal,
                           fontWeight: isSelected
                               ? FontWeight.w700
@@ -307,7 +306,6 @@ Widget choices(
         label: Text(
           value,
           style: TextStyle(
-            fontFamily: 'Rubik',
             fontWeight: FontWeight.w600,
             color: AppColor.fonts.primary,
           ),
@@ -321,51 +319,63 @@ Widget choices(
   ],
 );
 
-Future<void> openWeightSheet(BuildContext context, AthleteDiary diary) async {
-  final controller = TextEditingController(
-    text: diary.data['bodyWeightKg']?.toString() ?? '',
-  );
-  final saved = await showModalBottomSheet<double>(
-    context: context,
-    useSafeArea: true,
-    isScrollControlled: true,
-    backgroundColor: AppColor.secondary,
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        MediaQuery.viewInsetsOf(ctx).bottom + 20,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          title('Body weight'),
-          hint('Used internally to tailor carb, protein, and fluid targets.'),
-          TextField(
+/// Shared "type one number" sheet used for body weight and gym temperature.
+Future<double?> _openNumberSheet(
+  BuildContext context, {
+  required String heading,
+  required String note,
+  required String label,
+  required String placeholder,
+  required String initial,
+  required double min,
+  required double max,
+  required String error,
+}) async {
+  final controller = TextEditingController(text: initial);
+  final saved = await showAppBottomSheet<double>(
+    context,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        title(heading),
+        hint(note),
+        TextInput(
+          inputProperties: InputProperties(
+            label: label,
+            placeholder: placeholder,
             controller: controller,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Body weight (kg)',
-              hintText: 'e.g. 72',
-            ),
           ),
-          action('Save weight', () {
-            final v = double.tryParse(controller.text.trim());
-            if (v == null || !v.isFinite || v < 30 || v > 250) {
-              message(ctx, 'Enter a weight between 30 and 250 kg.');
-              return;
-            }
-            Navigator.pop(ctx, v);
-          }),
-        ],
-      ),
+          inputFormatters: [Input.digitsOnlyTextInputFormatter],
+        ),
+        action('Save', () {
+          final v = double.tryParse(controller.text.trim());
+          if (v == null || !v.isFinite || v < min || v > max) {
+            message(context, error);
+            return;
+          }
+          Navigator.pop(context, v);
+        }),
+      ],
     ),
   );
   controller.dispose();
+  return saved;
+}
+
+Future<void> openWeightSheet(BuildContext context, AthleteDiary diary) async {
+  final saved = await _openNumberSheet(
+    context,
+    heading: 'Body weight',
+    note: 'Used internally to tailor carb, protein, and fluid targets.',
+    label: 'Body weight (kg)',
+    placeholder: 'e.g. 72',
+    initial: diary.data['bodyWeightKg']?.toString() ?? '',
+    min: 30,
+    max: 250,
+    error: 'Enter a weight between 30 and 250 kg.',
+  );
   if (saved != null && context.mounted) {
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final existingHistory = (diary.data['weightHistory'] as List? ?? [])
@@ -389,50 +399,17 @@ Future<void> openWeightSheet(BuildContext context, AthleteDiary diary) async {
 }
 
 Future<void> openAcTempSheet(BuildContext context, AthleteDiary diary) async {
-  final controller = TextEditingController(
-    text: diary.data['gymTemperature']?.toString() ?? '22',
+  final saved = await _openNumberSheet(
+    context,
+    heading: 'Indoor AC gym temperature',
+    note: 'Adjust today’s AC setting if your gym feels warmer or cooler.',
+    label: 'Gym temperature (°C)',
+    placeholder: '22',
+    initial: diary.data['gymTemperature']?.toString() ?? '22',
+    min: 10,
+    max: 40,
+    error: 'Enter a gym temperature between 10 and 40 °C.',
   );
-  final saved = await showModalBottomSheet<double>(
-    context: context,
-    useSafeArea: true,
-    isScrollControlled: true,
-    backgroundColor: AppColor.secondary,
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        MediaQuery.viewInsetsOf(ctx).bottom + 20,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          title('Indoor AC gym temperature'),
-          hint('Adjust today’s AC setting if your gym feels warmer or cooler.'),
-          TextField(
-            controller: controller,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Gym temperature (°C)',
-              hintText: '22',
-            ),
-          ),
-          action('Save temperature', () {
-            final v = double.tryParse(controller.text.trim());
-            if (v == null || !v.isFinite || v < 10 || v > 40) {
-              message(ctx, 'Enter a gym temperature between 10 and 40 °C.');
-              return;
-            }
-            Navigator.pop(ctx, v);
-          }),
-        ],
-      ),
-    ),
-  );
-  controller.dispose();
   if (saved != null && context.mounted) {
     await save(
       context,
