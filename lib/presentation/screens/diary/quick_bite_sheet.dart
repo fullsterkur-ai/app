@@ -2,6 +2,11 @@
 // with instant "good pick / better not" feedback; logging feeds the same
 // nutrition-plan recalculation as the rest of the diary. Post-session effort
 // (Actual RPE / Workout Done) is intentionally NOT part of this screen.
+import 'package:app/presentation/screens/diary/widgets/callout.dart';
+import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
+import 'package:app/presentation/widgets/buttons.dart';
+import 'package:app/utils/notifications.dart';
+
 import 'common.dart';
 
 class _QuickBiteOption {
@@ -96,22 +101,16 @@ const _quickBiteOptions = <_QuickBiteOption>[
 
 /// Intra-workout "What are you eating?" bottom sheet with instant Good Pick /
 /// Better Not Right Now feedback.
-Future<String?> openQuickBiteSheet(BuildContext context) async {
+Future<String?> openQuickBiteSheet(BuildContext context) {
   final diary = DiaryScope.of(context);
   var selectedIndex = 0;
   var portionIndex = 2; // 0 = A bite (0.25), 1 = Half (0.5), 2 = Whole (1.0)
   const portionLabels = ['A bite', 'Half', 'Whole'];
   const portionMultipliers = [0.25, 0.5, 1.0];
 
-  final loggedLabel = await showModalBottomSheet<String>(
-    context: context,
-    useSafeArea: true,
-    isScrollControlled: true,
-    backgroundColor: AppColor.secondary,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-    ),
-    builder: (ctx) => StatefulBuilder(
+  return showAppBottomSheet<String>(
+    context,
+    child: StatefulBuilder(
       builder: (ctx, update) {
         final pick = _quickBiteOptions[selectedIndex];
         final factor = portionMultipliers[portionIndex];
@@ -160,12 +159,9 @@ Future<String?> openQuickBiteSheet(BuildContext context) async {
           }
         }
 
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            12,
-            18,
-            MediaQuery.viewInsetsOf(ctx).bottom + 18,
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * .8,
           ),
           child: SingleChildScrollView(
             child: Column(
@@ -173,31 +169,17 @@ Future<String?> openQuickBiteSheet(BuildContext context) async {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 14,
               children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
                 Row(
                   children: [
-                    const Expanded(
-                      child: Text(
-                        'What are you eating?',
-                        style: TextStyle(
-                          fontFamily: 'Rubik',
-                          fontSize: 19,
-                          fontWeight: FontWeight.w800,
-                        ),
+                    Expanded(child: title('What are you eating?')),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => Navigator.pop(ctx),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 20,
+                        color: AppColor.fonts.secondary,
                       ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 20),
-                      onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
                 ),
@@ -210,35 +192,11 @@ Future<String?> openQuickBiteSheet(BuildContext context) async {
                   childAspectRatio: 2.1,
                   children: [
                     for (var i = 0; i < _quickBiteOptions.length; i++)
-                      GestureDetector(
+                      SelectableTile(
+                        label: _quickBiteOptions[i].label,
+                        selected: selectedIndex == i,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
                         onTap: () => update(() => selectedIndex = i),
-                        child: Container(
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          decoration: BoxDecoration(
-                            color: selectedIndex == i
-                                ? const Color(0xff102c46)
-                                : AppColor.background,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: selectedIndex == i
-                                  ? AppColor.primary
-                                  : Colors.transparent,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              _quickBiteOptions[i].label,
-                              style: const TextStyle(
-                                fontFamily: 'Rubik',
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ),
                       ),
                   ],
                 ),
@@ -252,34 +210,12 @@ Future<String?> openQuickBiteSheet(BuildContext context) async {
                       children: [
                         for (var i = 0; i < portionLabels.length; i++)
                           Expanded(
-                            child: GestureDetector(
+                            child: SelectableTile(
+                              label: portionLabels[i],
+                              selected: portionIndex == i,
+                              pill: true,
+                              padding: const EdgeInsets.symmetric(vertical: 10),
                               onTap: () => update(() => portionIndex = i),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: portionIndex == i
-                                      ? const Color(0xff102c46)
-                                      : AppColor.background,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: portionIndex == i
-                                        ? AppColor.primary
-                                        : Colors.transparent,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: Text(
-                                  portionLabels[i],
-                                  style: const TextStyle(
-                                    fontFamily: 'Rubik',
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
                             ),
                           ),
                       ],
@@ -287,163 +223,41 @@ Future<String?> openQuickBiteSheet(BuildContext context) async {
                   ],
                 ),
                 if (pick.goodPick) ...[
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xff162e1f),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xff27ae60)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 6,
-                      children: [
-                        const Row(
-                          spacing: 6,
-                          children: [
-                            Icon(
-                              Icons.check_circle_outline_rounded,
-                              color: Color(0xff4cd97b),
-                              size: 18,
-                            ),
-                            Text(
-                              'Good pick',
-                              style: TextStyle(
-                                color: Color(0xff4cd97b),
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          pick.feedbackBody,
-                          style: const TextStyle(fontSize: 13, height: 1.35),
-                        ),
-                      ],
-                    ),
+                  Callout(
+                    icon: Icons.check_circle_outline_rounded,
+                    tone: CalloutTone.success,
+                    title: pick.feedbackTitle,
+                    body: pick.feedbackBody,
                   ),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColor.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: diary.saving
-                          ? null
-                          : () => logOption(pick, factor),
-                      child: const Text(
-                        'Log it',
-                        style: TextStyle(
-                          fontFamily: 'Rubik',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ),
+                  Button(
+                    text: 'Log it',
+                    disabled: diary.saving,
+                    onTap: () => logOption(pick, factor),
                   ),
                 ] else
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xff332614),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xfff5a623)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 10,
+                  Callout(
+                    icon: Icons.warning_amber_rounded,
+                    tone: CalloutTone.warning,
+                    title: pick.feedbackTitle,
+                    body: pick.feedbackBody,
+                    child: Row(
+                      spacing: 8,
                       children: [
-                        Row(
-                          spacing: 6,
-                          children: [
-                            const Icon(
-                              Icons.warning_amber_rounded,
-                              color: Color(0xfff5a623),
-                              size: 18,
-                            ),
-                            Text(
-                              pick.feedbackTitle,
-                              style: const TextStyle(
-                                color: Color(0xfff5a623),
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
+                        Expanded(
+                          child: Button(
+                            text: 'Have a banana',
+                            disabled: diary.saving,
+                            onTap: () =>
+                                logOption(_quickBiteOptions.first, 1.0),
+                          ),
                         ),
-                        Text(
-                          pick.feedbackBody,
-                          style: const TextStyle(fontSize: 13, height: 1.35),
-                        ),
-                        Row(
-                          spacing: 8,
-                          children: [
-                            Expanded(
-                              child: ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColor.primary,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                onPressed: diary.saving
-                                    ? null
-                                    : () => logOption(
-                                        _quickBiteOptions.first,
-                                        1.0,
-                                      ),
-                                child: const FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    'Have a banana',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                  side: const BorderSide(
-                                    color: Color(0xfff5a623),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                onPressed: diary.saving
-                                    ? null
-                                    : () => logOption(pick, factor),
-                                child: const FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    'I already ate it',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                        Expanded(
+                          child: Button(
+                            text: 'I already ate it',
+                            variant: ButtonVariant.secondary,
+                            disabled: diary.saving,
+                            onTap: () => logOption(pick, factor),
+                          ),
                         ),
                       ],
                     ),
@@ -455,5 +269,4 @@ Future<String?> openQuickBiteSheet(BuildContext context) async {
       },
     ),
   );
-  return loggedLabel;
 }

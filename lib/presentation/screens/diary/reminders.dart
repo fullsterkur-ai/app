@@ -1,42 +1,43 @@
+import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
 import 'package:app/presentation/widgets/buttons.dart';
+import 'package:app/presentation/widgets/inputs/base.dart';
+import 'package:app/presentation/widgets/inputs/text_input.dart';
+import 'package:app/utils/notifications.dart';
 
 import 'common.dart';
 import 'hydration.dart';
 
 /// Opens Notifications as a popup sheet (triggered from the header bell icon).
 Future<void> openNotificationsPopup(BuildContext context) {
-  return showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: AppColor.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-    ),
-    builder: (ctx) => FractionallySizedBox(
-      heightFactor: 0.85,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 12, 6),
-            child: Row(
+  return showAppBottomSheet<void>(
+    context,
+    child: Builder(
+      builder: (ctx) => SizedBox(
+        height: MediaQuery.sizeOf(ctx).height * .8,
+        child: Column(
+          children: [
+            Row(
+              spacing: 8,
               children: [
                 const Icon(
                   Icons.notifications_rounded,
                   color: AppColor.primary,
                   size: 22,
                 ),
-                const SizedBox(width: 8),
                 Expanded(child: title('Notifications')),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.pop(ctx),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.pop(ctx),
+                  child: Icon(
+                    Icons.close_rounded,
+                    color: AppColor.fonts.secondary,
+                  ),
                 ),
               ],
             ),
-          ),
-          const Expanded(child: Reminders(inPopup: true)),
-        ],
+            const Expanded(child: Reminders(inPopup: true)),
+          ],
+        ),
       ),
     ),
   );
@@ -138,31 +139,19 @@ class _RemindersState extends State<Reminders> {
   }
 
   Widget _tabPill(String label, bool active, VoidCallback onTap) => Expanded(
-    child: GestureDetector(
+    child: SelectableTile(
+      label: label,
+      selected: active,
+      pill: true,
+      background: Colors.transparent,
+      padding: const EdgeInsets.symmetric(vertical: 9),
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: active ? AppColor.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Rubik',
-            fontWeight: FontWeight.w700,
-            fontSize: 13,
-            color: active ? Colors.white : AppColor.fonts.secondary,
-          ),
-        ),
-      ),
     ),
   );
 
   Widget _reminderCard(BuildContext c, AthleteDiary diary, Entry e) {
     final isFood = e['kind'] == 'Food';
-    final accent = isFood ? const Color(0xfff5a623) : AppColor.primary;
+    final accent = isFood ? AppColor.warning : AppColor.primary;
     final isPending = e['status'] == 'Pending';
 
     return Container(
@@ -179,11 +168,7 @@ class _RemindersState extends State<Reminders> {
           hint('Scheduled · ${stamp(c, entryTime(e))} · ${e['kind']}'),
           Text(
             e['text']?.toString() ?? '',
-            style: const TextStyle(
-              fontFamily: 'Rubik',
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           if (!isPending)
             hint(e['status']?.toString() ?? '')
@@ -192,54 +177,23 @@ class _RemindersState extends State<Reminders> {
               spacing: 8,
               children: [
                 Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                    ),
-                    onPressed: diary.saving
-                        ? null
-                        : () => _takeReminder(c, diary, e),
-                    child: const Text(
-                      'Take It Now',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                  child: Button(
+                    text: 'Take It Now',
+                    disabled: diary.saving,
+                    onTap: () => _takeReminder(c, diary, e),
                   ),
                 ),
                 Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColor.fonts.info,
-                      side: const BorderSide(
-                        color: AppColor.primary,
-                        width: 1.3,
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                    ),
-                    onPressed: diary.saving
-                        ? null
-                        : () => _postponeReminder(c, diary, e),
-                    child: const Text(
-                      'Later',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                  child: Button(
+                    text: 'Later',
+                    variant: ButtonVariant.secondary,
+                    disabled: diary.saving,
+                    onTap: () => _postponeReminder(c, diary, e),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Skip',
-                  icon: Icon(
-                    Icons.close_rounded,
-                    color: AppColor.fonts.secondary,
-                    size: 18,
-                  ),
-                  onPressed: diary.saving
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: diary.saving
                       ? null
                       : () => save(
                           c,
@@ -253,6 +207,14 @@ class _RemindersState extends State<Reminders> {
                             'responseScheduled': e['scheduled'] ?? e['time'],
                           }),
                         ),
+                  child: Tooltip(
+                    message: 'Skip',
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: AppColor.fonts.secondary,
+                      size: 18,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -340,34 +302,37 @@ Future<void> addReminder(BuildContext c, AthleteDiary diary) async {
   String kind = 'Food';
   String note = '';
   DateTime? time;
-  final ok = await showDialog<bool>(
-    context: c,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, update) => AlertDialog(
-        title: const Text('Add reminder'),
-        content: SingleChildScrollView(
+  final noteCtrl = TextEditingController();
+  final ok = await showAppBottomSheet<bool>(
+    c,
+    child: StatefulBuilder(
+      builder: (ctx, update) {
+        return SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
+              title('Add reminder'),
               hint('Category'),
               choices(
                 ['Food', 'Hydration', 'Sleep'],
                 kind,
                 (s) => update(() => kind = s),
               ),
-              TextField(
-                onChanged: (s) => update(() => note = s.trim()),
-                decoration: const InputDecoration(
-                  labelText: 'Reminder message',
-                  hintText: 'e.g., Drink 500 ml water before gym',
+              TextInput(
+                inputProperties: InputProperties(
+                  label: 'Reminder message',
+                  placeholder: 'e.g., Drink 500 ml water before gym',
+                  controller: noteCtrl,
+                  maxLength: 120,
                 ),
-                maxLength: 120,
+                inputFormatters: [Input.lengthLimitingTextInputFormatter(120)],
               ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.access_time_rounded, size: 18),
-                onPressed: () async {
+              Button(
+                text: time == null ? 'Choose time' : stamp(ctx, time!),
+                variant: ButtonVariant.secondary,
+                onTap: () async {
                   final t = await pickTime(
                     ctx,
                     time ?? DateTime.now().add(const Duration(minutes: 30)),
@@ -375,26 +340,28 @@ Future<void> addReminder(BuildContext c, AthleteDiary diary) async {
                   );
                   if (t != null && ctx.mounted) update(() => time = t);
                 },
-                label: Text(time == null ? 'Choose time' : stamp(ctx, time!)),
+              ),
+              Button(
+                text: 'Save',
+                onTap: () {
+                  note = noteCtrl.text.trim();
+                  if (note.isEmpty ||
+                      time == null ||
+                      !time!.isAfter(DateTime.now())) {
+                    message(ctx, 'Add a message and a future time.');
+                    return;
+                  }
+                  Navigator.pop(ctx, true);
+                },
               ),
             ],
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          action(
-            'Save',
-            note.isEmpty || time == null || !time!.isAfter(DateTime.now())
-                ? null
-                : () => Navigator.pop(ctx, true),
-          ),
-        ],
-      ),
+        );
+      },
     ),
   );
+  note = noteCtrl.text.trim();
+  noteCtrl.dispose();
   if (ok == true && c.mounted) {
     await save(
       c,

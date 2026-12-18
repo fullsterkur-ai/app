@@ -116,6 +116,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Banana is selected by default; log the whole portion.
+    await tester.ensureVisible(find.text('Log it'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Log it'));
     await tester.pumpAndSettle();
 
