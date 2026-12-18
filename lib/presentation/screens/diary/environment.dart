@@ -1,3 +1,4 @@
+import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/models/environment.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
@@ -200,14 +201,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
       onTap: _fetching ? null : _fetchOutdoor,
     ),
     if (_fetchError != null)
-      Text(
-        _fetchError!,
-        style: const TextStyle(
-          fontFamily: 'Rubik',
-          color: AppColor.danger,
-          fontSize: 13.5,
-        ),
-      ),
+      Text(_fetchError!, style: TextStyle(color: AppColor.fonts.danger)),
     if (_outdoor != null) _outdoorResult(_outdoor!),
   ]);
 
@@ -271,11 +265,10 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
 
   Widget _reading(String text) => Text(
     text,
-    style: const TextStyle(
-      fontFamily: 'Rubik',
+    style: TextStyle(
       fontWeight: FontWeight.w600,
-      fontSize: 18,
-      color: AppColor.primary,
+      fontSize: AppFont.header.tertiary,
+      color: AppColor.fonts.info,
     ),
   );
 
@@ -288,14 +281,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontFamily: 'Rubik',
-            fontSize: 12,
-            color: AppColor.fonts.secondary,
-          ),
-        ),
+        child: Text(text, style: TextStyle(color: AppColor.fonts.secondary)),
       ),
     ),
   );
