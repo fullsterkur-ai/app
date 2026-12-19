@@ -1,8 +1,9 @@
 import 'package:app/presentation/screens/diary/reminders.dart';
 import 'package:app/services/athlete_diary.dart';
 import 'package:app/services/diary_platform.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'app_root.dart';
 
 /// Verifies the dynamic reminder lifecycle: when the plan reports a nutrition
 /// or hydration target as satisfied, its reminder is updated to Completed and
@@ -143,14 +144,36 @@ void main() {
     });
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: DiaryScope(diary: diary, child: const Reminders()),
-      ),
+      appRoot(DiaryScope(diary: diary, child: const Reminders())),
     );
     await tester.pump();
 
     expect(find.text('Drink 300 ml water'), findsOneWidget);
     expect(find.text('Eat 30 g protein'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('adding a reminder renders without a Material ancestor', (
+    tester,
+  ) async {
+    plan = [];
+    final diary = makeDiary({'notifications': true});
+
+    await tester.pumpWidget(
+      appRoot(DiaryScope(diary: diary, child: const Reminders())),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('+ Add reminder'));
+    await tester.pump();
+    await tester.pump();
+
+    // The category picker (Food / Hydration / Sleep) is choices() rendered
+    // inside the same bottom sheet that hosts this screen's other pickers —
+    // it has no Material ancestor, so a Material-only chip would throw here.
+    expect(find.text('Add reminder'), findsOneWidget);
+    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Hydration'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
