@@ -1,5 +1,5 @@
 import 'package:app/presentation/screens/diary/hydration.dart';
-import 'package:app/presentation/widgets/inputs/text_input.dart';
+import 'package:app/presentation/widgets/inputs/numeric_input.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:app/services/athlete_diary.dart';
 import 'package:flutter/material.dart';
@@ -74,7 +74,7 @@ void main() {
     await tester.tap(find.text('Custom ml'));
     await tester.pump();
 
-    expect(find.byType(TextInput), findsOneWidget);
+    expect(find.byType(NumericInput), findsOneWidget);
 
     await tester.enterText(find.byType(CupertinoTextField), '350');
     await tester.pump();
