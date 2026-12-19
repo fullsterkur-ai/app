@@ -5,6 +5,7 @@ import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:app/presentation/widgets/inputs/numeric_input.dart';
 import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/presentation/widgets/select.dart';
+import 'package:app/services/device_location.service.dart';
 import 'package:app/services/environment.service.dart';
 
 import 'common.dart';
@@ -19,10 +20,13 @@ import 'common.dart';
 /// diary, tagged so the research can always tell a measured indoor reading
 /// from an outdoor estimate.
 class EnvironmentScreen extends StatefulWidget {
-  const EnvironmentScreen({super.key, this.service});
+  const EnvironmentScreen({super.key, this.service, this.locationService});
 
   /// Injectable for tests; defaults to the real [EnvironmentService].
   final EnvironmentService? service;
+
+  /// Injectable for tests; defaults to the real [DeviceLocationService].
+  final DeviceLocationService? locationService;
 
   @override
   State<EnvironmentScreen> createState() => _EnvironmentScreenState();
@@ -31,6 +35,8 @@ class EnvironmentScreen extends StatefulWidget {
 class _EnvironmentScreenState extends State<EnvironmentScreen> {
   late final EnvironmentService _service =
       widget.service ?? EnvironmentService();
+  late final DeviceLocationService _locationService =
+      widget.locationService ?? const DeviceLocationService();
 
   String _envType = EnvironmentType.indoorNonAc;
   final _cityCtrl = TextEditingController();
@@ -39,6 +45,11 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
 
   EnvironmentCurrentResponse? _outdoor;
   bool _fetching = false;
+  bool _locating = false;
+
+  /// Revealed when the athlete chooses to type a city rather than use their
+  /// current position.
+  bool _manualCity = false;
   String? _fetchError;
   bool _saving = false;
 
@@ -99,6 +110,34 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
       airQualityIndex: o.openweatherAqiCategory?.toDouble(),
       city: o.location.city,
     );
+  }
+
+  /// Primary way to get outdoor weather: read the athlete's current position
+  /// and fetch for that city, so no typing is needed.
+  Future<void> _useMyLocation() async {
+    setState(() {
+      _locating = true;
+      _fetchError = null;
+    });
+    try {
+      final city = await _locationService.currentCity();
+      if (!mounted) return;
+      _cityCtrl.text = city;
+      setState(() => _locating = false);
+      await _fetchOutdoor();
+      return;
+    } on DeviceLocationException catch (e) {
+      if (!mounted) return;
+      setState(() => _fetchError = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () => _fetchError =
+            'Could not read your location. Enter a city '
+            'instead.',
+      );
+    }
+    if (mounted) setState(() => _locating = false);
   }
 
   Future<void> _fetchOutdoor() async {
@@ -198,20 +237,43 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
         'below instead.',
       ),
     ] else ...[
-      hint('An estimate fetched from OpenWeather for your city.'),
-      TextInput(
-        inputProperties: InputProperties(
-          controller: _cityCtrl,
-          label: 'City',
-          placeholder: 'e.g. Colombo',
-        ),
-      ),
+      hint('An estimate fetched from OpenWeather for where you are.'),
       Button(
-        text: _fetching ? 'Fetching…' : 'Fetch weather',
-        variant: ButtonVariant.secondary,
-        disabled: _fetching,
-        onTap: _fetching ? null : _fetchOutdoor,
+        text: _locating
+            ? 'Finding you…'
+            : _fetching
+            ? 'Fetching…'
+            : 'Use my location',
+        disabled: _locating || _fetching,
+        onTap: _locating || _fetching ? null : _useMyLocation,
       ),
+      if (!_manualCity)
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _manualCity = true),
+          child: const Text(
+            'Enter a city instead',
+            style: TextStyle(
+              color: AppColor.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        )
+      else ...[
+        TextInput(
+          inputProperties: InputProperties(
+            controller: _cityCtrl,
+            label: 'City',
+            placeholder: 'e.g. Colombo',
+          ),
+        ),
+        Button(
+          text: _fetching ? 'Fetching…' : 'Fetch weather',
+          variant: ButtonVariant.secondary,
+          disabled: _fetching || _locating,
+          onTap: _fetching || _locating ? null : _fetchOutdoor,
+        ),
+      ],
       if (_fetchError != null)
         Text(_fetchError!, style: TextStyle(color: AppColor.fonts.danger)),
       if (_outdoor != null) _outdoorResult(_outdoor!),

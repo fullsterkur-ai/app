@@ -3,6 +3,7 @@ import 'package:app/presentation/screens/diary/environment.dart';
 import 'package:app/presentation/widgets/inputs/numeric_input.dart';
 import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/services/athlete_diary.dart';
+import 'package:app/services/device_location.service.dart';
 import 'package:app/services/environment.service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,21 @@ class _UnavailableEnvironmentService extends EnvironmentService {
     'readings by hand.',
     unavailable: true,
   );
+}
+
+/// Stands in for the device GPS: returns a city, or fails like a denied
+/// permission would.
+class _FakeLocationService implements DeviceLocationService {
+  _FakeLocationService(this.city, {this.failure});
+
+  final String city;
+  final String? failure;
+
+  @override
+  Future<String> currentCity() async {
+    if (failure != null) throw DeviceLocationException(failure!);
+    return city;
+  }
 }
 
 void main() {
@@ -120,12 +136,18 @@ void main() {
     WidgetTester tester,
     AthleteDiary diary, {
     EnvironmentService? service,
+    DeviceLocationService? locationService,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: DiaryScope(
           diary: diary,
-          child: Scaffold(body: EnvironmentScreen(service: service)),
+          child: Scaffold(
+            body: EnvironmentScreen(
+              service: service,
+              locationService: locationService,
+            ),
+          ),
         ),
       ),
     );
@@ -138,6 +160,8 @@ void main() {
     final diary = makeDiary();
     await pump(tester, diary, service: _FakeEnvironmentService(cannedOutdoor));
 
+    await tester.tap(find.text('Enter a city instead'));
+    await tester.pump();
     await tester.enterText(
       find.descendant(
         of: find.byType(TextInput),
@@ -191,6 +215,8 @@ void main() {
   ) async {
     await pump(tester, makeDiary(), service: _UnavailableEnvironmentService());
 
+    await tester.tap(find.text('Enter a city instead'));
+    await tester.pump();
     await tester.enterText(
       find.descendant(
         of: find.byType(TextInput),
@@ -205,6 +231,7 @@ void main() {
     // The action is withdrawn rather than left failing, and nothing about the
     // backend's routing is shown to the athlete.
     expect(find.text('Fetch weather'), findsNothing);
+    expect(find.text('Use my location'), findsNothing);
     expect(find.textContaining('Route'), findsNothing);
     expect(find.textContaining('not available yet'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -239,5 +266,54 @@ void main() {
 
     // Let the on-screen notification auto-close so no timer outlives the test.
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('using the current location fetches without typing a city', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      makeDiary(),
+      service: _FakeEnvironmentService(cannedOutdoor),
+      locationService: _FakeLocationService('Colombo'),
+    );
+
+    await tester.tap(find.text('Use my location'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('29°C · 75% humidity'), findsOneWidget);
+    expect(
+      find.textContaining('Outdoor estimate · OpenWeather'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a refused location falls back to entering a city', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      makeDiary(),
+      service: _FakeEnvironmentService(cannedOutdoor),
+      locationService: _FakeLocationService(
+        'Colombo',
+        failure: 'Location permission is needed, or enter a city instead.',
+      ),
+    );
+
+    await tester.tap(find.text('Use my location'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.textContaining('Location permission is needed'),
+      findsOneWidget,
+    );
+    // The manual path stays available.
+    expect(find.text('Enter a city instead'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
