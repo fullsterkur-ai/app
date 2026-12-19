@@ -67,7 +67,15 @@ class _HydrationState extends State<HydrationScreen> {
   @override
   void initState() {
     super.initState();
-    _customCtrl.addListener(() => setState(() {}));
+    // Deferred: NumericInput normalizes its controller's text in its own
+    // initState, which notifies this listener while HydrationScreen is still
+    // building — calling setState synchronously there throws.
+    _customCtrl.addListener(() {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    });
     final e = widget.edit;
     if (e != null) {
       final ml = (e['ml'] as num?)?.toInt() ?? 500;
