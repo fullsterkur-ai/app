@@ -5,6 +5,7 @@ import 'package:app/presentation/widgets/container.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:flutter/widgets.dart';
 import 'package:app/utils/notifications.dart';
+import 'package:go_router/go_router.dart';
 import 'package:toastification/toastification.dart';
 
 class TrainingScreen extends StatelessWidget {
@@ -89,46 +90,47 @@ class TrainingScreen extends StatelessWidget {
           SecondaryHeading(text: 'Quick actions'),
           const SizedBox(height: 12),
 
-          Button(
-            text: 'New empty workout',
-            variant: ButtonVariant.secondary,
-            /*onTap: () {
-              context.pushNamed('new-workout');
-            },*/
-            onTap: () => _showComingSoon(context, 'new-workout'),
-          ),
-
-          const SizedBox(height: 12),
-
-          Button(
-            text: 'Create program',
-            variant: ButtonVariant.secondary,
-            /*onTap: () {
-              context.pushNamed('create-program');
-            },*/
-            onTap: () => _showComingSoon(context, 'create-program'),
-          ),
-
-          const SizedBox(height: 12),
-
-          Button(
-            text: 'Explore programs',
-            variant: ButtonVariant.secondary,
-            /*onTap: () {
-              context.pushNamed('explore-programs');
-            },*/
-            onTap: () => _showComingSoon(context, 'explore-programs'),
-          ),
-
-          const SizedBox(height: 12),
-
-          Button(
-            text: 'Training history',
-            variant: ButtonVariant.secondary,
-            /*onTap: () {
-              context.pushNamed('training-history');
-            },*/
-            onTap: () => _showComingSoon(context, 'training-history'),
+          Column(
+            spacing: 12,
+            children: [
+              Button(
+                text: 'New empty workout',
+                variant: ButtonVariant.secondary,
+                /*onTap: () {
+                  context.pushNamed('new-workout');
+                },*/
+                onTap: () => _showComingSoon(context, 'new-workout'),
+              ),
+              Button(
+                text: 'Create program',
+                variant: ButtonVariant.secondary,
+                /*onTap: () {
+                  context.pushNamed('create-program');
+                },*/
+                onTap: () => _showComingSoon(context, 'create-program'),
+              ),
+              Button(
+                text: 'Explore programs',
+                variant: ButtonVariant.secondary,
+                /*onTap: () {
+                  context.pushNamed('explore-programs');
+                },*/
+                onTap: () => _showComingSoon(context, 'explore-programs'),
+              ),
+              Button(
+                text: 'Training history',
+                variant: ButtonVariant.secondary,
+                /*onTap: () {
+                  context.pushNamed('training-history');
+                },*/
+                onTap: () => _showComingSoon(context, 'training-history'),
+              ),
+              Button(
+                text: 'Gallery',
+                onTap: () => context.push('/app/gallery'),
+                variant: ButtonVariant.secondary,
+              ),
+            ],
           ),
         ],
       ),

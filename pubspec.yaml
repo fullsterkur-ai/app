@@ -2,7 +2,7 @@ name: app
 description: "Mobile and web application for Fullsterkur.ai"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+publish_to: "none" # Remove this line if you wish to publish to pub.dev
 
 # The following defines the version and build number for your application.
 # A version number is three numbers separated by dots, like 1.2.43
@@ -42,7 +42,11 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   toastification: ^3.2.2
   provider: ^6.1.5+1
-
+  image_picker: ^1.2.4
+  path_provider: ^2.1.6
+  path: ^1.9.1
+  video_thumbnail_fx: ^1.0.0
+  video_player: ^2.14.1
 dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
@@ -51,7 +55,7 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/icon/icon.png"   # 1024x1024 PNG, no transparency for iOS
+  image_path: "assets/icon/icon.png" # 1024x1024 PNG, no transparency for iOS
   remove_alpha_ios: true
   web:
     generate: true
