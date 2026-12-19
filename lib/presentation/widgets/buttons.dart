@@ -55,7 +55,7 @@ class _ButtonState extends State<Button> {
 
     final borderColor = switch (widget.variant) {
       ButtonVariant.primary => AppColor.primary,
-      ButtonVariant.secondary => AppColor.secondary,
+      ButtonVariant.secondary => AppColor.primary,
       ButtonVariant.danger_primary => AppColor.danger,
       ButtonVariant.danger_secondary => AppColor.danger,
     };
@@ -119,13 +119,15 @@ class _ButtonState extends State<Button> {
                     spacing: 8,
                     children: [
                       if (widget.prefix != null) widget.prefix!,
-                      Text(
-                        widget.text,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: widget.disabled
-                              ? AppColor.fonts.secondary
-                              : AppColor.fonts.primary,
+                      Flexible(
+                        child: Text(
+                          widget.text,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: widget.disabled
+                                ? AppColor.fonts.secondary
+                                : AppColor.fonts.primary,
+                          ),
                         ),
                       ),
                       if (widget.suffix != null) widget.suffix!,

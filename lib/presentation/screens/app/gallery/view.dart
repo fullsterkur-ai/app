@@ -179,6 +179,33 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
     );
   }
 
+  void showDeleteConfirmation(BuildContext context, String path) {
+    showAppBottomSheet(
+      context,
+      child: IntrinsicHeight(
+        child: Column(
+          spacing: 14,
+          children: [
+            TertiaryHeading(text: 'Are you sure to delete this?'),
+            Button(
+              text: 'Yes, delete.',
+              variant: ButtonVariant.danger_primary,
+              onTap: () {
+                _handleDelete(context, path);
+                Navigator.of(context).pop();
+              },
+            ),
+            Button(
+              text: 'Cancel',
+              variant: ButtonVariant.secondary,
+              onTap: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void openEditMetadataMenu(MediaMetadata metadata, File file) {
     final isVideo = isVideoFile(file.path);
 
@@ -354,7 +381,7 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
                         LucideIcons.trash,
                         color: AppColor.danger,
                       ),
-                      onTap: () => _handleDelete(context, path),
+                      onTap: () => showDeleteConfirmation(context, path),
                     ),
                   ],
                 ),
