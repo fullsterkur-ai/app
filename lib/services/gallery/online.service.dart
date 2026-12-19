@@ -35,7 +35,7 @@ class OnlineGalleryService implements GalleryService {
         await _getCloudMediaUploadMetadata();
     await _uploadMediaInCloud(file, mediaUploadUrl);
 
-    final url = await _registerCloudUploadedMedia(mediaUploadUuid);
+    final url = await _registerCloudUploadedMedia(mediaUploadUuid, metadata);
     return url;
   }
 
@@ -84,10 +84,13 @@ class OnlineGalleryService implements GalleryService {
     }
   }
 
-  Future<String> _registerCloudUploadedMedia(String uuid) async {
+  Future<String> _registerCloudUploadedMedia(
+    String uuid,
+    MediaMetadata metadata,
+  ) async {
     final response = await client.put(
       '/media/upload/complete',
-      body: {'uuid': uuid},
+      body: {'uuid': uuid, 'metadata': metadata.toJson()},
     );
     if (!response.success) throw Exception('Media registration failed');
     final url = response.apiResponseBody['url'];
