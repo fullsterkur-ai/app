@@ -119,13 +119,15 @@ class _ButtonState extends State<Button> {
                     spacing: 8,
                     children: [
                       if (widget.prefix != null) widget.prefix!,
-                      Text(
-                        widget.text,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: widget.disabled
-                              ? AppColor.fonts.secondary
-                              : AppColor.fonts.primary,
+                      Flexible(
+                        child: Text(
+                          widget.text,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: widget.disabled
+                                ? AppColor.fonts.secondary
+                                : AppColor.fonts.primary,
+                          ),
                         ),
                       ),
                       if (widget.suffix != null) widget.suffix!,
