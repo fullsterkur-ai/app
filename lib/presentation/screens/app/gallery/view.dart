@@ -1,23 +1,31 @@
 import 'dart:io';
 
+import 'package:app/core/clients/api.dart';
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/models/media_metadata.dart';
 import 'package:app/presentation/screens/settings/widgets/tappable_field.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/clickable.dart';
 import 'package:app/presentation/widgets/heading.dart';
+import 'package:app/presentation/widgets/image_display.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:app/presentation/widgets/inputs/numeric_input.dart';
 import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/presentation/widgets/video_player.dart';
-import 'package:app/services/gallery.service.dart';
+import 'package:app/services/gallery/abstract.service.dart';
+import 'package:app/services/gallery/offline.service.dart';
+import 'package:app/services/gallery/online.service.dart';
 import 'package:app/utils/datetime.dart';
 import 'package:app/utils/media.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:app/utils/strings.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
+import 'package:toastification/toastification.dart';
+
+final client = ApiClient();
 
 class GalleryViewScreen extends StatefulWidget {
   const GalleryViewScreen({super.key});
@@ -27,11 +35,51 @@ class GalleryViewScreen extends StatefulWidget {
 }
 
 class _GalleryViewScreenState extends State<GalleryViewScreen> {
+  final GalleryService galleryService = kIsWeb
+      ? OnlineGalleryService()
+      : OfflineGalleryService();
+
   MediaMetadata? _metadata;
+  Map<String, String>? _headers;
 
   Future<void> _handleDelete(BuildContext context, String path) async {
-    await deleteMediaFromGallery(path);
-    if (context.mounted) context.pop(true);
+    try {
+      await galleryService.deleteMedia(path);
+      if (context.mounted) context.pop(true);
+    } catch (err) {
+      print(err);
+      showNotification(
+        context,
+        title: 'An error occured, please try again later',
+        type: ToastificationType.error,
+      );
+    }
+  }
+
+  Future<void> _handleUploadToCloud(File file, MediaMetadata metadata) async {
+    if (kIsWeb) return;
+    if (metadata.url != null) return;
+    try {
+      final updated = await (galleryService as OfflineGalleryService)
+          .uploadToCloud(file, metadata);
+      setState(() => _metadata = updated);
+      if (mounted) {
+        showNotification(
+          context,
+          title: 'Uploaded to cloud',
+          type: ToastificationType.success,
+        );
+      }
+    } catch (error) {
+      print(error);
+      if (mounted) {
+        showNotification(
+          context,
+          title: 'An error occured, please try again later',
+          type: ToastificationType.error,
+        );
+      }
+    }
   }
 
   String? getPathFromContext() {
@@ -104,16 +152,25 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
                   'int' => num.tryParse(controller.text)?.toInt(),
                   _ => pending,
                 };
-                final updated = await updateMediaField(
-                  file,
-                  fieldName,
-                  newValue,
-                );
-                if (!mounted || !sheetContext.mounted) return;
-                setState(() => _metadata = updated);
-                Navigator.of(sheetContext)
-                  ..pop(true)
-                  ..pop(true);
+                try {
+                  final updated = await galleryService.updateMediaField(
+                    file.uri,
+                    fieldName,
+                    newValue,
+                  );
+                  if (!mounted || !sheetContext.mounted) return;
+                  setState(() => _metadata = updated);
+                  Navigator.of(sheetContext)
+                    ..pop(true)
+                    ..pop(true);
+                } catch (err) {
+                  print(err);
+                  showNotification(
+                    context,
+                    title: 'An error occured, please try again later',
+                    type: ToastificationType.error,
+                  );
+                }
               },
             ),
           ],
@@ -212,6 +269,18 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
     );
   }
 
+  Future<void> _initHeaders() async {
+    final headers = await client.defaultHeaders;
+    if (!mounted) return;
+    setState(() => _headers = headers);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _initHeaders();
+  }
+
   @override
   Widget build(BuildContext context) {
     final path = getPathFromContext();
@@ -267,7 +336,13 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
               child: SizedBox.expand(
                 child: isVideo
                     ? AppVideoPlayer(file: File(path))
-                    : Image.file(File(path), fit: BoxFit.contain),
+                    : _headers == null
+                    ? const Center(child: CupertinoActivityIndicator())
+                    : ImageDisplay(
+                        path: path,
+                        fit: BoxFit.contain,
+                        headers: _headers,
+                      ),
               ),
             ),
           ),
@@ -289,9 +364,26 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
                     ],
                   ),
                 ),
-                Clickable(
-                  child: const Icon(LucideIcons.trash, color: AppColor.danger),
-                  onTap: () => showDeleteConfirmation(context, path),
+                Row(
+                  spacing: 14,
+                  children: [
+                    Clickable(
+                      child: Icon(
+                        metadata.url == null
+                            ? LucideIcons.cloud_upload
+                            : LucideIcons.cloud_check,
+                        color: AppColor.fonts.secondary,
+                      ),
+                      onTap: () => _handleUploadToCloud(File(path), metadata),
+                    ),
+                    Clickable(
+                      child: const Icon(
+                        LucideIcons.trash,
+                        color: AppColor.danger,
+                      ),
+                      onTap: () => showDeleteConfirmation(context, path),
+                    ),
+                  ],
                 ),
               ],
             ),

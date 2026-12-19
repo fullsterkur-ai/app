@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/models/media_metadata.dart';
@@ -9,7 +8,9 @@ import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/clickable.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/presentation/widgets/radio.dart';
-import 'package:app/services/gallery.service.dart';
+import 'package:app/services/gallery/abstract.service.dart';
+import 'package:app/services/gallery/offline.service.dart';
+import 'package:app/services/gallery/online.service.dart';
 import 'package:app/utils/media.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:app/utils/strings.dart';
@@ -18,6 +19,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:toastification/toastification.dart';
 
 class GalleryScreen extends StatefulWidget {
   const GalleryScreen({super.key});
@@ -27,14 +29,17 @@ class GalleryScreen extends StatefulWidget {
 }
 
 class _GalleryScreenState extends State<GalleryScreen> {
-  final List<(File, MediaMetadata)> _files = [];
-  StreamSubscription<(File, MediaMetadata)>? _sub;
+  final GalleryService galleryService = kIsWeb
+      ? OnlineGalleryService()
+      : OfflineGalleryService();
+  final List<(Uri, MediaMetadata)> _files = [];
+  StreamSubscription<(Uri, MediaMetadata)>? _sub;
   String _mode = 'all';
   String _selectedExercise = 'any exercise';
 
   Future<void> _saveAndRefresh(XFile file) async {
     final metadata = MediaMetadata(date: DateTime.now());
-    final path = await saveMediaInGallery(file, metadata);
+    final path = await galleryService.saveMedia(file, metadata);
     if (mounted) {
       _loadGallery();
       await context.push<bool>(
@@ -113,6 +118,37 @@ class _GalleryScreenState extends State<GalleryScreen> {
     );
   }
 
+  Future<void> handleGallerySync() async {
+    if (kIsWeb) return;
+    try {
+      if (mounted) {
+        showNotification(
+          context,
+          title: 'Syncing in progress...',
+          type: ToastificationType.info,
+        );
+      }
+      await (galleryService as OfflineGalleryService).syncMediaToDevice();
+      _loadGallery();
+      if (mounted) {
+        showNotification(
+          context,
+          title: 'Sync successful!',
+          type: ToastificationType.success,
+        );
+      }
+    } catch (error) {
+      print(error);
+      if (mounted) {
+        showNotification(
+          context,
+          title: 'An error occured, please try again later.',
+          type: ToastificationType.error,
+        );
+      }
+    }
+  }
+
   void openLiftFilterMenu(Set<String> exercises) {
     final exerciseOptions = ['any exercise', ...exercises];
     showAppBottomSheet(
@@ -153,7 +189,18 @@ class _GalleryScreenState extends State<GalleryScreen> {
   void _loadGallery() {
     _sub?.cancel();
     _files.clear();
-    _sub = fetchGallery().listen((f) => setState(() => _files.add(f)));
+    _sub = galleryService.fetchGallery().listen(
+      (f) => setState(() => _files.add(f)),
+      onError: (error) {
+        print(error);
+        if (mounted) {
+          showNotification(
+            context,
+            title: 'An error occured, please try again later.',
+          );
+        }
+      },
+    );
   }
 
   @override
@@ -168,8 +215,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
     super.dispose();
   }
 
-  DateTime _dateOf(FileSystemEntity f) {
-    final d = f.statSync().modified;
+  DateTime _dateOf(MediaMetadata m) {
+    final d = m.date.toLocal();
     return DateTime(d.year, d.month, d.day);
   }
 
@@ -197,7 +244,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = <DateTime, List<(File, MediaMetadata)>>{};
+    final groups = <DateTime, List<(Uri, MediaMetadata)>>{};
     final exercises = <String>{};
     for (final item in _files) {
       final isVideo = isVideoFile(item.$1.path);
@@ -209,13 +256,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
               (_selectedExercise == 'any exercise' ||
                   _selectedExercise == exercise)) ||
           (_mode == 'pictures' && !isVideo)) {
-        (groups[_dateOf(item.$1)] ??= []).add(item);
+        (groups[_dateOf(item.$2)] ??= []).add(item);
       }
     }
     for (final list in groups.values) {
-      list.sort(
-        (a, b) => b.$1.statSync().modified.compareTo(a.$1.statSync().modified),
-      );
+      list.sort((a, b) => b.$2.date.compareTo(a.$2.date));
     }
     final days = groups.keys.toList()..sort((a, b) => b.compareTo(a));
 
@@ -253,12 +298,25 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       ),
                     ],
                   ),
-                  Clickable(
-                    onTap: handleAddMedia,
-                    child: const Icon(
-                      LucideIcons.plus,
-                      color: AppColor.primary,
-                    ),
+                  Row(
+                    spacing: 14,
+                    children: [
+                      if (!kIsWeb)
+                        Clickable(
+                          onTap: handleGallerySync,
+                          child: Icon(
+                            LucideIcons.cloud_sync,
+                            color: AppColor.fonts.secondary,
+                          ),
+                        ),
+                      Clickable(
+                        onTap: handleAddMedia,
+                        child: const Icon(
+                          LucideIcons.plus,
+                          color: AppColor.primary,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -338,10 +396,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
                           ),
                       itemCount: groups[d]!.length,
                       itemBuilder: (context, i) {
-                        final (file, metadata) = groups[d]![i];
+                        final (uri, metadata) = groups[d]![i];
                         return MediaTile(
-                          key: Key(file.path),
-                          fileEntity: file,
+                          key: Key(uri.toString()),
+                          uri: uri,
                           metadata: metadata,
                           onModified: _loadGallery,
                         );
