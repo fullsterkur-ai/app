@@ -4,6 +4,8 @@ import 'package:app/services/nutrition_plan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'app_root.dart';
+
 /// Covers the Before / Now / After nutrition screen and the payload contract
 /// that makes its recommendations respond dynamically. The engine itself runs
 /// server-side, so here we verify (1) the three phases render and switch, and
@@ -23,10 +25,10 @@ void main() {
     int initialPhase = 0,
   }) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: DiaryScope(
+      appRoot(
+        DiaryScope(
           diary: diary,
-          child: Scaffold(body: NutritionScreen(initialPhase: initialPhase)),
+          child: NutritionScreen(initialPhase: initialPhase),
         ),
       ),
     );

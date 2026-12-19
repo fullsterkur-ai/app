@@ -13,6 +13,7 @@ class SelectableTile extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
     this.background = AppColor.background,
     this.pill = false,
+    this.icon,
   });
 
   final String label;
@@ -20,10 +21,21 @@ class SelectableTile extends StatelessWidget {
   final VoidCallback onTap;
   final EdgeInsets padding;
 
+  /// Optional leading glyph, used by the food shortcuts in the food picker.
+  final IconData? icon;
+
   /// Colour shown when the tile is not selected — pass the colour of the
   /// surface the tile sits on top of so the two stay distinguishable.
   final Color background;
   final bool pill;
+
+  Text _label() => Text(
+    label,
+    style: TextStyle(
+      fontWeight: FontWeight.w600,
+      color: selected ? AppColor.fonts.primary : AppColor.fonts.secondary,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -37,18 +49,22 @@ class SelectableTile extends StatelessWidget {
           color: selected ? AppColor.primary : background,
           borderRadius: BorderRadius.circular(pill ? 20 : 12),
         ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: selected
-                  ? AppColor.fonts.primary
-                  : AppColor.fonts.secondary,
-            ),
-          ),
-        ),
+        child: icon == null
+            ? FittedBox(fit: BoxFit.scaleDown, child: _label())
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  Icon(
+                    icon,
+                    size: 16,
+                    color: selected ? AppColor.fonts.primary : AppColor.primary,
+                  ),
+                  Flexible(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: _label()),
+                  ),
+                ],
+              ),
       ),
     );
   }
