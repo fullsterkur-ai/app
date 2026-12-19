@@ -8,9 +8,13 @@ import 'package:flutter/foundation.dart' show debugPrint;
 /// Thrown for any problem talking to the environment service. The [message] is
 /// already safe to show to the athlete (no internal detail, no stack trace).
 class EnvironmentServiceException implements Exception {
-  const EnvironmentServiceException(this.message);
+  const EnvironmentServiceException(this.message, {this.unavailable = false});
 
   final String message;
+
+  /// True when the backend has no outdoor-weather endpoint, so the screen can
+  /// hide the fetch action instead of offering one that cannot succeed.
+  final bool unavailable;
 
   @override
   String toString() => message;
@@ -80,14 +84,27 @@ class EnvironmentService {
 
   Map<String, dynamic> _unwrap(ApiResponse response) {
     if (!response.success) {
-      if (response.statusCode == 401) {
-        throw const EnvironmentServiceException(
-          'Your session expired. Please sign in again.',
-        );
-      }
-      throw EnvironmentServiceException(
-        response.error ?? 'The request could not be completed.',
+      // The server's own error text is logged, never shown: it can carry
+      // internal detail such as routing configuration.
+      debugPrint(
+        'EnvironmentService HTTP ${response.statusCode}: ${response.error}',
       );
+      throw switch (response.statusCode) {
+        401 => const EnvironmentServiceException(
+          'Your session expired. Please sign in again.',
+        ),
+        404 => const EnvironmentServiceException(
+          'Outdoor weather is not available yet. You can still enter indoor '
+          'readings by hand.',
+          unavailable: true,
+        ),
+        429 => const EnvironmentServiceException(
+          'Too many weather requests. Please try again in a minute.',
+        ),
+        _ => const EnvironmentServiceException(
+          'Could not fetch the weather. Please try again.',
+        ),
+      };
     }
     final body = response.apiResponseBody;
     if (body is! Map<String, dynamic>) {

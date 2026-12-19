@@ -7,7 +7,7 @@ import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
 import 'package:app/presentation/screens/diary/widgets/step_circle.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
-import 'package:app/presentation/widgets/inputs/text_input.dart';
+import 'package:app/presentation/widgets/inputs/numeric_input.dart';
 import 'package:app/services/nutrition_plan.dart';
 import 'package:app/utils/notifications.dart';
 
@@ -68,7 +68,15 @@ class _HydrationState extends State<HydrationScreen> {
   @override
   void initState() {
     super.initState();
-    _customCtrl.addListener(() => setState(() {}));
+    // Deferred: NumericInput normalizes its controller's text in its own
+    // initState, which notifies this listener while HydrationScreen is still
+    // building — calling setState synchronously there throws.
+    _customCtrl.addListener(() {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    });
     final e = widget.edit;
     if (e != null) {
       final ml = (e['ml'] as num?)?.toInt() ?? 500;
@@ -275,13 +283,12 @@ class _HydrationState extends State<HydrationScreen> {
             ],
           ),
           if (_customMode)
-            TextInput(
+            NumericInput(
               inputProperties: InputProperties(
                 label: 'Custom amount (ml)',
                 placeholder: 'e.g. 350',
                 controller: _customCtrl,
               ),
-              inputFormatters: [Input.digitsOnlyTextInputFormatter],
             ),
         ]),
 

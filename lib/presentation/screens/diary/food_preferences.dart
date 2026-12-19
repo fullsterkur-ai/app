@@ -1,3 +1,6 @@
+import 'package:app/presentation/widgets/inputs/base.dart';
+import 'package:app/presentation/widgets/inputs/text_input.dart';
+
 import 'common.dart';
 
 /// Lets an athlete record their dietary preferences, allergies and disliked
@@ -40,10 +43,12 @@ class _FoodPreferencesState extends State<FoodPreferencesScreen> {
     super.dispose();
   }
 
-  Widget _field(String key, String label) => TextField(
-    controller: fields[key],
-    decoration: InputDecoration(labelText: label),
-    maxLength: 180,
+  Widget _field(String key, String label) => TextInput(
+    inputProperties: InputProperties(
+      label: label,
+      controller: fields[key],
+      maxLength: 180,
+    ),
   );
 
   @override

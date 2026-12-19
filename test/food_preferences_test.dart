@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'app_root.dart';
+
 /// Drives the real [FoodPreferencesScreen] against a real [AthleteDiary] whose
 /// persist and nutrition-plan callbacks are test doubles (no network). This
 /// exercises the genuine load-from-diary and save behaviour — nothing in the
@@ -31,12 +33,11 @@ void main() {
         ),
         GoRoute(
           path: '/settings',
-          builder: (context, state) =>
-              const Scaffold(body: Text('settings-landing')),
+          builder: (context, state) => const Text('settings-landing'),
         ),
       ],
     );
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(appRouterRoot(router));
     await tester.pumpAndSettle();
   }
 
@@ -57,9 +58,9 @@ void main() {
     final diary = makeDiary();
     await pumpPrefs(tester, diary);
 
-    await tester.enterText(find.byType(TextField).at(0), '  Vegan  ');
-    await tester.enterText(find.byType(TextField).at(1), 'Shellfish');
-    await tester.enterText(find.byType(TextField).at(2), 'Cilantro');
+    await tester.enterText(find.byType(EditableText).at(0), '  Vegan  ');
+    await tester.enterText(find.byType(EditableText).at(1), 'Shellfish');
+    await tester.enterText(find.byType(EditableText).at(2), 'Cilantro');
 
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();

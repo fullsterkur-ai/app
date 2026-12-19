@@ -5,6 +5,7 @@ import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:app/presentation/widgets/inputs/numeric_input.dart';
 import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/presentation/widgets/select.dart';
+import 'package:app/services/device_location.service.dart';
 import 'package:app/services/environment.service.dart';
 
 import 'common.dart';
@@ -19,10 +20,13 @@ import 'common.dart';
 /// diary, tagged so the research can always tell a measured indoor reading
 /// from an outdoor estimate.
 class EnvironmentScreen extends StatefulWidget {
-  const EnvironmentScreen({super.key, this.service});
+  const EnvironmentScreen({super.key, this.service, this.locationService});
 
   /// Injectable for tests; defaults to the real [EnvironmentService].
   final EnvironmentService? service;
+
+  /// Injectable for tests; defaults to the real [DeviceLocationService].
+  final DeviceLocationService? locationService;
 
   @override
   State<EnvironmentScreen> createState() => _EnvironmentScreenState();
@@ -31,6 +35,8 @@ class EnvironmentScreen extends StatefulWidget {
 class _EnvironmentScreenState extends State<EnvironmentScreen> {
   late final EnvironmentService _service =
       widget.service ?? EnvironmentService();
+  late final DeviceLocationService _locationService =
+      widget.locationService ?? const DeviceLocationService();
 
   String _envType = EnvironmentType.indoorNonAc;
   final _cityCtrl = TextEditingController();
@@ -39,8 +45,20 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
 
   EnvironmentCurrentResponse? _outdoor;
   bool _fetching = false;
+  bool _locating = false;
+
+  /// Revealed when the athlete chooses to type a city rather than use their
+  /// current position.
+  bool _manualCity = false;
   String? _fetchError;
   bool _saving = false;
+
+  /// Set once the backend reports it has no weather endpoint, so the fetch
+  /// action is withdrawn rather than left as a button that always fails.
+  bool _outdoorUnavailable = false;
+
+  /// The last reading written to the diary, shown so a save is visible.
+  EnvironmentReading? _savedReading;
 
   @override
   void dispose() {
@@ -94,17 +112,38 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
     );
   }
 
-  void _notify(String message) {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    messenger
-      ?..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  /// Primary way to get outdoor weather: read the athlete's current position
+  /// and fetch for that city, so no typing is needed.
+  Future<void> _useMyLocation() async {
+    setState(() {
+      _locating = true;
+      _fetchError = null;
+    });
+    try {
+      final city = await _locationService.currentCity();
+      if (!mounted) return;
+      _cityCtrl.text = city;
+      setState(() => _locating = false);
+      await _fetchOutdoor();
+      return;
+    } on DeviceLocationException catch (e) {
+      if (!mounted) return;
+      setState(() => _fetchError = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () => _fetchError =
+            'Could not read your location. Enter a city '
+            'instead.',
+      );
+    }
+    if (mounted) setState(() => _locating = false);
   }
 
   Future<void> _fetchOutdoor() async {
     final city = _cityCtrl.text.trim();
     if (city.isEmpty) {
-      _notify('Enter a city first.');
+      message(context, 'Enter a city first.');
       return;
     }
     setState(() {
@@ -117,7 +156,10 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
       setState(() => _outdoor = result);
     } on EnvironmentServiceException catch (e) {
       if (!mounted) return;
-      setState(() => _fetchError = e.message);
+      setState(() {
+        _fetchError = e.message;
+        _outdoorUnavailable = e.unavailable;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() => _fetchError = 'Could not fetch the weather.');
@@ -129,7 +171,8 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
   Future<void> _save() async {
     final reading = _activeReading;
     if (reading == null) {
-      _notify(
+      message(
+        context,
         _indoorSelected
             ? 'Enter indoor temperature and humidity first.'
             : 'Fetch the outdoor weather first.',
@@ -138,15 +181,17 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
     }
     setState(() => _saving = true);
     final diary = DiaryScope.of(context);
-    try {
-      await diary.add('environment', [reading.toMap()]);
-      if (!mounted) return;
-      _notify('Conditions saved · ${reading.provenance}');
-    } catch (_) {
-      if (!mounted) return;
-      _notify('Could not save. Please try again.');
-    } finally {
-      if (mounted) setState(() => _saving = false);
+    // save() reports failures (and an expired session) through the same
+    // notification the rest of the diary uses.
+    final saved = await save(
+      context,
+      () => diary.add('environment', [reading.toMap()]),
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (saved) {
+      setState(() => _savedReading = reading);
+      message(context, 'Conditions saved · ${reading.provenance}');
     }
   }
 
@@ -186,23 +231,53 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
 
   Widget _outdoorPanel() => Panel([
     title('Outdoor weather'),
-    hint('An estimate fetched from OpenWeather for your city.'),
-    TextInput(
-      inputProperties: InputProperties(
-        controller: _cityCtrl,
-        label: 'City',
-        placeholder: 'e.g. Colombo',
+    if (_outdoorUnavailable) ...[
+      hint(
+        'Outdoor weather is not available yet. Enter your measured conditions '
+        'below instead.',
       ),
-    ),
-    Button(
-      text: _fetching ? 'Fetching…' : 'Fetch weather',
-      variant: ButtonVariant.secondary,
-      disabled: _fetching,
-      onTap: _fetching ? null : _fetchOutdoor,
-    ),
-    if (_fetchError != null)
-      Text(_fetchError!, style: TextStyle(color: AppColor.fonts.danger)),
-    if (_outdoor != null) _outdoorResult(_outdoor!),
+    ] else ...[
+      hint('An estimate fetched from OpenWeather for where you are.'),
+      Button(
+        text: _locating
+            ? 'Finding you…'
+            : _fetching
+            ? 'Fetching…'
+            : 'Use my location',
+        disabled: _locating || _fetching,
+        onTap: _locating || _fetching ? null : _useMyLocation,
+      ),
+      if (!_manualCity)
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _manualCity = true),
+          child: const Text(
+            'Enter a city instead',
+            style: TextStyle(
+              color: AppColor.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        )
+      else ...[
+        TextInput(
+          inputProperties: InputProperties(
+            controller: _cityCtrl,
+            label: 'City',
+            placeholder: 'e.g. Colombo',
+          ),
+        ),
+        Button(
+          text: _fetching ? 'Fetching…' : 'Fetch weather',
+          variant: ButtonVariant.secondary,
+          disabled: _fetching || _locating,
+          onTap: _fetching || _locating ? null : _fetchOutdoor,
+        ),
+      ],
+      if (_fetchError != null)
+        Text(_fetchError!, style: TextStyle(color: AppColor.fonts.danger)),
+      if (_outdoor != null) _outdoorResult(_outdoor!),
+    ],
   ]);
 
   Widget _outdoorResult(EnvironmentCurrentResponse o) {
@@ -249,6 +324,8 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
       hint(
         _indoorSelected
             ? 'Enter your measured indoor temperature and humidity above.'
+            : _outdoorUnavailable
+            ? 'Switch to an indoor environment to record measured conditions.'
             : 'Fetch the outdoor weather above.',
       )
     else ...[
@@ -261,6 +338,8 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
         '${reading.provenance}',
       ),
     ],
+    if (_savedReading != null)
+      _tag('Saved · ${stamp(context, _savedReading!.time)}'),
   ]);
 
   Widget _reading(String text) => Text(

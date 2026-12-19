@@ -44,4 +44,7 @@
     </queries>
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Outdoor weather is fetched for the athlete's current city; coarse
+         accuracy is enough to name a city. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 </manifest>
