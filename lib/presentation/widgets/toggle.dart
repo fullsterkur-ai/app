@@ -1,12 +1,12 @@
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:flutter/widgets.dart';
 
-/// On/off control for the diary's settings rows.
+/// On/off control, for anywhere a Material [Switch] would otherwise be used.
 ///
-/// Material's [Switch] needs a Material ancestor, which this app does not
-/// provide outside [Panel] (the root is a `WidgetsApp`), and it falls back to
-/// the light theme when it does render. This is built from plain widgets so it
-/// keeps the app's colours wherever it is used.
+/// The app root is a `WidgetsApp`, not a `MaterialApp`, so there is no
+/// Material ancestor or Material theme available by default. A `Switch`
+/// without one either throws or falls back to the light theme. This is built
+/// from plain widgets so it keeps the app's own colours wherever it is used.
 class AppToggle extends StatelessWidget {
   const AppToggle({super.key, required this.value, this.onChanged});
 

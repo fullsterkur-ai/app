@@ -1,5 +1,5 @@
 import 'package:app/presentation/screens/diary/nutrition_preferences.dart';
-import 'package:app/presentation/screens/diary/widgets/toggle.dart';
+import 'package:app/presentation/widgets/toggle.dart';
 import 'package:app/presentation/screens/diary/widgets/toggle_row.dart';
 import 'package:app/services/athlete_diary.dart';
 import 'package:flutter_test/flutter_test.dart';

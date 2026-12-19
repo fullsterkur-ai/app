@@ -1,6 +1,6 @@
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
-import 'package:app/presentation/screens/diary/widgets/toggle.dart';
+import 'package:app/presentation/widgets/toggle.dart';
 import 'package:flutter/widgets.dart';
 
 /// A labelled on/off row for the diary's settings (phone reminders, research
