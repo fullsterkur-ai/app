@@ -294,6 +294,10 @@ class MoodPicker extends StatelessWidget {
   }
 }
 
+// ChoiceChip needs a Material ancestor, which not every call site has (the
+// app root is a WidgetsApp, and some call this from inside showAppBottomSheet,
+// which does not provide one either). Built from plain widgets instead, the
+// same way as MoodPicker below.
 Widget choices(
   List<String> options,
   String? selected,
@@ -303,20 +307,25 @@ Widget choices(
   runSpacing: 8,
   children: [
     for (final value in options)
-      ChoiceChip(
-        label: Text(
-          value,
-          style: TextStyle(
-            fontFamily: 'Rubik',
-            fontWeight: FontWeight.w600,
-            color: AppColor.fonts.primary,
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => change(value),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: value == selected ? AppColor.primary : AppColor.background,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text(
+              value,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: AppColor.fonts.primary,
+              ),
+            ),
           ),
         ),
-        selected: value == selected,
-        onSelected: (_) => change(value),
-        showCheckmark: false,
-        backgroundColor: AppColor.background,
-        selectedColor: AppColor.primary,
       ),
   ],
 );
