@@ -1,7 +1,10 @@
 import 'package:app/presentation/screens/diary/nutrition_preferences.dart';
+import 'package:app/presentation/screens/diary/widgets/toggle.dart';
+import 'package:app/presentation/screens/diary/widgets/toggle_row.dart';
 import 'package:app/services/athlete_diary.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'app_root.dart';
 
 /// Drives the real [NutritionPreferencesScreen] against a real [AthleteDiary]
 /// whose persist callback is a test double (no network). Confirms the research
@@ -21,11 +24,8 @@ void main() {
 
   Future<void> pump(WidgetTester tester, AthleteDiary diary) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: DiaryScope(
-          diary: diary,
-          child: const Scaffold(body: NutritionPreferencesScreen()),
-        ),
+      appRoot(
+        DiaryScope(diary: diary, child: const NutritionPreferencesScreen()),
       ),
     );
     await tester.pump();
@@ -33,9 +33,7 @@ void main() {
 
   testWidgets('reflects existing consent state from the diary', (tester) async {
     await pump(tester, makeDiary({'researchConsent': true}));
-    final research = tester.widget<SwitchListTile>(
-      find.byType(SwitchListTile).first,
-    );
+    final research = tester.widget<ToggleRow>(find.byType(ToggleRow).first);
     expect(research.value, isTrue);
   });
 
@@ -45,7 +43,7 @@ void main() {
     final diary = makeDiary();
     await pump(tester, diary);
 
-    await tester.tap(find.byType(SwitchListTile).first);
+    await tester.tap(find.byType(AppToggle).first);
     await tester.pumpAndSettle();
 
     final saved = persisted.single;
@@ -58,7 +56,7 @@ void main() {
     final diary = makeDiary();
     await pump(tester, diary);
 
-    await tester.tap(find.byType(SwitchListTile).last);
+    await tester.tap(find.byType(AppToggle).last);
     await tester.pumpAndSettle();
 
     expect(persisted.single['fullDay'], isTrue);
