@@ -1,3 +1,5 @@
+import 'package:app/presentation/screens/diary/widgets/toggle_row.dart';
+
 import 'common.dart';
 
 /// Lets an athlete control how their food diary behaves: whether their diary is
@@ -8,6 +10,10 @@ import 'common.dart';
 /// immediately. The research-consent fields (`researchConsent`,
 /// `consentUpdatedAt`, `consentVersion`) are written exactly as the research
 /// export expects them, so participation can be audited.
+///
+/// Note: research consent is expected to move to the settings privacy section
+/// once that screen exists; it lives here for now so consent can be recorded
+/// and withdrawn.
 class NutritionPreferencesScreen extends StatelessWidget {
   const NutritionPreferencesScreen({super.key});
 
@@ -16,13 +22,12 @@ class NutritionPreferencesScreen extends StatelessWidget {
     final diary = DiaryScope.of(context);
     return DiaryPage([
       Panel([
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Research participation'),
-          subtitle: hint(
-            'Allow your diary to be included in your research export. '
-            'You can withdraw at any time.',
-          ),
+        ToggleRow(
+          icon: Icons.science_outlined,
+          title: 'Research participation',
+          note:
+              'Allow your diary to be included in your research export. '
+              'You can withdraw at any time.',
           value: diary.data['researchConsent'] == true,
           onChanged: diary.saving
               ? null
@@ -37,10 +42,10 @@ class NutritionPreferencesScreen extends StatelessWidget {
                   }),
                 ),
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Full-day nutrition'),
-          subtitle: hint('Include rest days in your food diary.'),
+        ToggleRow(
+          icon: Icons.calendar_today_rounded,
+          title: 'Full-day nutrition',
+          note: 'Include rest days in your food diary.',
           value: diary.data['fullDay'] == true,
           onChanged: diary.saving
               ? null
