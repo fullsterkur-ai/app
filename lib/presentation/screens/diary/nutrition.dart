@@ -3,10 +3,14 @@ import 'dart:convert';
 
 import 'package:app/core/clients/api.dart';
 import 'package:app/presentation/widgets/buttons.dart';
+import 'package:app/presentation/screens/diary/widgets/filled_vessel.dart';
+import 'package:app/presentation/screens/diary/widgets/phase_banner.dart';
+import 'package:app/presentation/screens/diary/widgets/quick_meal_chip.dart';
 import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:app/presentation/widgets/inputs/text_input.dart';
+import 'package:app/presentation/shells/titled_screen/index.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:app/services/nutrition_plan.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -15,13 +19,6 @@ import 'common.dart';
 import 'hydration.dart';
 
 const phases = ['Before', 'During', 'After'];
-const _phaseIcons = [
-  LucideIcons.flame,
-  LucideIcons.droplets,
-  LucideIcons.heart,
-];
-const _phaseColors = [AppColor.warning, AppColor.primary, AppColor.success];
-
 const _mealTimingOptions = <(String, String)>[
   ('FASTED_OR_EMPTY', 'Empty stomach'),
   ('LESS_THAN_1_HOUR', '< 1h ago'),
@@ -30,74 +27,17 @@ const _mealTimingOptions = <(String, String)>[
   ('MORE_THAN_4_HOURS', '4h+ ago'),
 ];
 
-Widget phaseBanner(int phase) => Container(
-  height: 64,
-  decoration: BoxDecoration(
-    borderRadius: BorderRadius.circular(10),
-    gradient: LinearGradient(
-      colors: [_phaseColors[phase].withValues(alpha: 0.25), AppColor.secondary],
-    ),
-  ),
-  child: Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    spacing: 8,
-    children: [
-      Icon(_phaseIcons[phase], color: _phaseColors[phase], size: 22),
-      Text(
-        const [
-          'Fuel up before training',
-          'Stay fuelled mid-session',
-          'Recover & rebuild',
-        ][phase],
-        style: TextStyle(
-          fontWeight: FontWeight.w600,
-          color: _phaseColors[phase],
+/// Opens the food picker, optionally pre-filled with a search term.
+void _openFoodPicker(BuildContext c, {String? query}) => Navigator.push(
+  c,
+  MaterialPageRoute(
+    builder: (_) => ColoredBox(
+      color: AppColor.background,
+      child: TitledScreenShell(
+        title: 'Add Food',
+        child: FoodPicker(
+          requirement: query == null ? null : {'initialQuery': query},
         ),
-      ),
-    ],
-  ),
-);
-
-Widget _quickMealChip(
-  BuildContext c,
-  IconData icon,
-  String label,
-  String query,
-) => Expanded(
-  child: GestureDetector(
-    onTap: () => Navigator.push(
-      c,
-      MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: AppColor.background,
-          appBar: AppBar(
-            backgroundColor: AppColor.primary,
-            title: const Text('Add Food'),
-          ),
-          body: FoodPicker(requirement: {'initialQuery': query}),
-        ),
-      ),
-    ),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColor.secondary,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColor.primary.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        spacing: 8,
-        children: [
-          Icon(icon, color: AppColor.primary, size: 18),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-            ),
-          ),
-        ],
       ),
     ),
   ),
@@ -275,17 +215,15 @@ class _NutritionState extends State<NutritionScreen> {
             Row(
               spacing: 10,
               children: [
-                _quickMealChip(
-                  c,
-                  LucideIcons.wheat,
-                  'Rice & Curry',
-                  'Rice and curry',
+                QuickMealChip(
+                  icon: LucideIcons.wheat,
+                  label: 'Rice & Curry',
+                  onTap: () => _openFoodPicker(c, query: 'Rice and curry'),
                 ),
-                _quickMealChip(
-                  c,
-                  LucideIcons.croissant,
-                  'Oats & Banana',
-                  'Oats',
+                QuickMealChip(
+                  icon: LucideIcons.croissant,
+                  label: 'Oats & Banana',
+                  onTap: () => _openFoodPicker(c, query: 'Oats'),
                 ),
               ],
             )
@@ -293,17 +231,20 @@ class _NutritionState extends State<NutritionScreen> {
             Row(
               spacing: 10,
               children: [
-                _quickMealChip(
-                  c,
-                  LucideIcons.drumstick,
-                  'Chicken & Rice',
-                  'Chicken breast',
+                QuickMealChip(
+                  icon: LucideIcons.drumstick,
+                  label: 'Chicken & Rice',
+                  onTap: () => _openFoodPicker(c, query: 'Chicken breast'),
                 ),
-                _quickMealChip(c, LucideIcons.egg, 'Eggs & Rice', 'Egg'),
+                QuickMealChip(
+                  icon: LucideIcons.egg,
+                  label: 'Eggs & Rice',
+                  onTap: () => _openFoodPicker(c, query: 'Egg'),
+                ),
               ],
             )
           else
-            phaseBanner(phase),
+            PhaseBanner(phase: phase),
           FutureBuilder<Map<String, dynamic>>(
             future: _plan,
             builder: (context, snapshot) {
@@ -636,7 +577,7 @@ class _NutritionState extends State<NutritionScreen> {
                   width: isFluid ? 18 : 22,
                   height: 22,
                   child: CustomPaint(
-                    painter: _FilledVesselPainter(
+                    painter: FilledVesselPainter(
                       fillFraction: i == vesselCount - 1 ? lastFill : 1.0,
                       color: fill,
                       isPlate: !isFluid && !isProtein,
@@ -902,76 +843,6 @@ double? portionGrams(double remaining, double? per100) =>
     ? remaining * 100 / per100
     : null;
 
-class _FilledVesselPainter extends CustomPainter {
-  const _FilledVesselPainter({
-    required this.fillFraction,
-    required this.color,
-    this.isPlate = false,
-  });
-
-  final double fillFraction;
-  final Color color;
-  final bool isPlate;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (isPlate) {
-      final center = Offset(size.width / 2, size.height / 2);
-      final r = size.width * 0.44;
-      canvas.drawCircle(
-        center,
-        r,
-        Paint()..color = color.withValues(alpha: 0.16),
-      );
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: r * 0.78),
-        -1.57,
-        6.283 * fillFraction.clamp(0.15, 1.0),
-        true,
-        Paint()..color = color,
-      );
-      canvas.drawCircle(
-        center,
-        r,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4,
-      );
-      return;
-    }
-
-    final cup = Path()
-      ..moveTo(2, 2)
-      ..lineTo(size.width - 2, 2)
-      ..lineTo(size.width - 4.5, size.height - 2)
-      ..lineTo(4.5, size.height - 2)
-      ..close();
-    canvas.drawPath(cup, Paint()..color = color.withValues(alpha: 0.15));
-    canvas.save();
-    canvas.clipPath(cup);
-    final fillTop = size.height * (1.0 - fillFraction.clamp(0.15, 1.0));
-    canvas.drawRect(
-      Rect.fromLTRB(0, fillTop, size.width, size.height),
-      Paint()..color = color,
-    );
-    canvas.restore();
-    canvas.drawPath(
-      cup,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_FilledVesselPainter old) =>
-      old.fillFraction != fillFraction ||
-      old.color != color ||
-      old.isPlate != isPlate;
-}
-
 class FoodPicker extends StatefulWidget {
   const FoodPicker({super.key, this.requirement});
   final Entry? requirement;
@@ -1159,17 +1030,13 @@ class _FoodPickerState extends State<FoodPicker> {
                 ('Bread & Toast', 'Bread', LucideIcons.sandwich),
                 ('Fruits', 'Fruit', LucideIcons.apple),
               ])
-                ActionChip(
-                  avatar: Icon(item.$3, size: 16, color: AppColor.primary),
-                  label: Text(
-                    item.$1,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColor.fonts.primary,
-                    ),
-                  ),
-                  backgroundColor: AppColor.secondary,
-                  onPressed: () {
+                SelectableTile(
+                  label: item.$1,
+                  icon: item.$3,
+                  selected: false,
+                  pill: true,
+                  background: AppColor.secondary,
+                  onTap: () {
                     query.text = item.$2;
                     search();
                   },
@@ -1188,17 +1055,13 @@ class _FoodPickerState extends State<FoodPicker> {
                 'Fruits',
                 'Vegetables',
               ])
-                ChoiceChip(
-                  label: Text(
-                    cat == 'Carbohydrates' ? 'Carbs' : cat,
-                    style: TextStyle(color: AppColor.fonts.primary),
-                  ),
+                SelectableTile(
+                  label: cat == 'Carbohydrates' ? 'Carbs' : cat,
                   selected: category == cat,
-                  showCheckmark: false,
-                  backgroundColor: AppColor.secondary,
-                  selectedColor: AppColor.primary,
-                  onSelected: (on) {
-                    setState(() => category = on ? cat : null);
+                  pill: true,
+                  background: AppColor.secondary,
+                  onTap: () {
+                    setState(() => category = category == cat ? null : cat);
                     search();
                   },
                 ),

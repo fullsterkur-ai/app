@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/presentation/widgets/buttons.dart';
+import 'package:app/presentation/widgets/heading.dart';
+import 'package:app/utils/notifications.dart';
 
 import 'common.dart';
 
@@ -389,76 +391,15 @@ class _MoonPainter extends CustomPainter {
   bool shouldRepaint(_MoonPainter old) => false;
 }
 
-Future<void> editNight(BuildContext c, AthleteDiary d, Entry e) async {
+void editNight(BuildContext c, AthleteDiary d, Entry e) {
   var start = DateTime.parse(e['start']).toLocal();
   var end = entryTime(e);
   String quality = e['quality'];
   String mood = e['mood'];
-  final confirmed = await showDialog<bool>(
-    context: c,
-    builder: (dialog) => StatefulBuilder(
-      builder: (ctx, update) => AlertDialog(
-        title: const Text('Edit sleep'),
-        content: SizedBox(
-          width: 300,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 10,
-              children: [
-                for (final bed in [true, false])
-                  Button(
-                    text:
-                        '${bed ? 'Bedtime' : 'Wake'} · ${stamp(ctx, bed ? start : end)}',
-                    variant: ButtonVariant.secondary,
-                    onTap: () async {
-                      final t = await pickTime(
-                        ctx,
-                        bed ? start : end,
-                        allowPreviousDay: bed,
-                      );
-                      if (t != null && ctx.mounted) {
-                        update(() {
-                          if (bed) {
-                            start = t;
-                          } else {
-                            end = t;
-                          }
-                        });
-                      }
-                    },
-                  ),
-                hint('Morning mood'),
-                MoodPicker(
-                  selected: mood,
-                  onSelect: (s) => update(() => mood = s),
-                ),
-                hint('Sleep quality'),
-                choices(qualities, quality, (s) => update(() => quality = s)),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          Button(
-            text: 'Cancel',
-            width: 96,
-            variant: ButtonVariant.secondary,
-            onTap: () => Navigator.pop(ctx),
-          ),
-          // Finite width: a full-width Button has no intrinsic width, which
-          // AlertDialog's actions bar (OverflowBar) cannot lay out.
-          Button(
-            text: 'Save',
-            width: 96,
-            disabled: end.isBefore(start),
-            onTap: end.isBefore(start) ? null : () => Navigator.pop(ctx, true),
-          ),
-        ],
-      ),
-    ),
-  );
-  if (confirmed == true && c.mounted) {
+
+  Future<void> saveAndClose(BuildContext ctx) async {
+    Navigator.pop(ctx);
+    if (!c.mounted) return;
     await save(
       c,
       () => d.change({
@@ -479,4 +420,66 @@ Future<void> editNight(BuildContext c, AthleteDiary d, Entry e) async {
       }),
     );
   }
+
+  // The shared app sheet, not AlertDialog: the app root has no Material
+  // theme, so an AlertDialog falls back to the light theme and renders dark
+  // text on a white surface, out of place in the dark UI.
+  showAppBottomSheet(
+    c,
+    child: StatefulBuilder(
+      builder: (ctx, update) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          SecondaryHeading(text: 'Edit sleep'),
+          for (final bed in [true, false])
+            Button(
+              text:
+                  '${bed ? 'Bedtime' : 'Wake'} · ${stamp(ctx, bed ? start : end)}',
+              variant: ButtonVariant.secondary,
+              onTap: () async {
+                final t = await pickTime(
+                  ctx,
+                  bed ? start : end,
+                  allowPreviousDay: bed,
+                );
+                if (t != null && ctx.mounted) {
+                  update(() {
+                    if (bed) {
+                      start = t;
+                    } else {
+                      end = t;
+                    }
+                  });
+                }
+              },
+            ),
+          hint('Morning mood'),
+          MoodPicker(selected: mood, onSelect: (s) => update(() => mood = s)),
+          hint('Sleep quality'),
+          choices(qualities, quality, (s) => update(() => quality = s)),
+          Row(
+            spacing: 10,
+            children: [
+              Expanded(
+                child: Button(
+                  text: 'Cancel',
+                  variant: ButtonVariant.secondary,
+                  onTap: () => Navigator.pop(ctx),
+                ),
+              ),
+              Expanded(
+                child: Button(
+                  text: 'Save',
+                  disabled: end.isBefore(start),
+                  onTap: end.isBefore(start) ? null : () => saveAndClose(ctx),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
