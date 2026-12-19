@@ -7,7 +7,7 @@ import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
 import 'package:app/presentation/screens/diary/widgets/step_circle.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
-import 'package:app/presentation/widgets/inputs/text_input.dart';
+import 'package:app/presentation/widgets/inputs/numeric_input.dart';
 import 'package:app/services/nutrition_plan.dart';
 import 'package:app/utils/notifications.dart';
 
@@ -274,13 +274,12 @@ class _HydrationState extends State<HydrationScreen> {
             ],
           ),
           if (_customMode)
-            TextInput(
+            NumericInput(
               inputProperties: InputProperties(
                 label: 'Custom amount (ml)',
                 placeholder: 'e.g. 350',
                 controller: _customCtrl,
               ),
-              inputFormatters: [Input.digitsOnlyTextInputFormatter],
             ),
         ]),
 
