@@ -55,7 +55,7 @@ class _ButtonState extends State<Button> {
 
     final borderColor = switch (widget.variant) {
       ButtonVariant.primary => AppColor.primary,
-      ButtonVariant.secondary => AppColor.secondary,
+      ButtonVariant.secondary => AppColor.primary,
       ButtonVariant.danger_primary => AppColor.danger,
       ButtonVariant.danger_secondary => AppColor.danger,
     };
