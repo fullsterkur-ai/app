@@ -3,6 +3,8 @@ import 'package:app/services/athlete_diary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'app_root.dart';
+
 /// Drives the real [SleepScreen] against a real [AthleteDiary] whose persist
 /// and nutrition-plan callbacks are test doubles (no network). This exercises
 /// the genuine recording, mood, delete, edit, persistence and plan-refresh
@@ -30,10 +32,10 @@ void main() {
     bool history = false,
   }) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: DiaryScope(
+      appRoot(
+        DiaryScope(
           diary: diary,
-          child: Scaffold(body: SleepScreen(history: history)),
+          child: SleepScreen(history: history),
         ),
       ),
     );
