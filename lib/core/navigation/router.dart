@@ -1,5 +1,7 @@
 import 'package:app/core/clients/secure_storage.dart';
 import 'package:app/core/navigation/app_shell_route.dart';
+import 'package:app/presentation/screens/app/gallery/index.dart';
+import 'package:app/presentation/screens/app/gallery/view.dart';
 import 'package:app/presentation/screens/components/index.dart';
 import 'package:app/presentation/screens/loading/index.dart';
 import 'package:app/presentation/screens/onboarding/index.dart';
@@ -112,6 +114,16 @@ final GoRouter appRouter = GoRouter(
           ),
         ),
       ],
+    ),
+    GoRoute(
+      path: '/app/gallery',
+      builder: ((context, state) =>
+          const TitledScreenShell(title: 'Gallery', child: GalleryScreen())),
+    ),
+    GoRoute(
+      path: '/app/gallery/view',
+      builder: ((context, state) =>
+          const TitledScreenShell(title: 'View', child: GalleryViewScreen())),
     ),
     appShellRoute,
   ],
