@@ -19,6 +19,7 @@ class OnlineGalleryService implements GalleryService {
   @override
   Stream<(Uri, MediaMetadata)> fetchGallery() async* {
     final response = await client.get('/media/my');
+    if (!response.success) throw Exception(response.error);
     for (final media in response.apiResponseBody['media']) {
       yield (Uri.parse(media['url']), MediaMetadata.fromJson(media));
     }

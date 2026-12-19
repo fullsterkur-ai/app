@@ -191,6 +191,15 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _files.clear();
     _sub = galleryService.fetchGallery().listen(
       (f) => setState(() => _files.add(f)),
+      onError: (error) {
+        print(error);
+        if (mounted) {
+          showNotification(
+            context,
+            title: 'An error occured, please try again later.',
+          );
+        }
+      },
     );
   }
 
