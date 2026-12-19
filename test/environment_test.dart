@@ -21,6 +21,19 @@ class _FakeEnvironmentService extends EnvironmentService {
   }) async => response;
 }
 
+/// Fails every fetch, like a backend that has no weather route deployed.
+class _UnavailableEnvironmentService extends EnvironmentService {
+  @override
+  Future<EnvironmentCurrentResponse> getCurrentEnvironment({
+    required String city,
+    String? countryCode,
+  }) async => throw const EnvironmentServiceException(
+    'Outdoor weather is not available yet. You can still enter indoor '
+    'readings by hand.',
+    unavailable: true,
+  );
+}
+
 void main() {
   // ---- EnvironmentReading: the measured-indoor vs outdoor-estimate split ----
 
@@ -171,5 +184,60 @@ void main() {
     expect(saved.first['dataSource'], EnvironmentDataSource.manual);
     expect((saved.first['temperatureC'] as num).toDouble(), 29);
     expect((saved.first['humidityPct'] as num).toDouble(), 70);
+  });
+
+  testWidgets('an unavailable weather backend withdraws the fetch action', (
+    tester,
+  ) async {
+    await pump(tester, makeDiary(), service: _UnavailableEnvironmentService());
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(TextInput),
+        matching: find.byType(EditableText),
+      ),
+      'Colombo',
+    );
+    await tester.tap(find.text('Fetch weather'));
+    await tester.pump();
+    await tester.pump();
+
+    // The action is withdrawn rather than left failing, and nothing about the
+    // backend's routing is shown to the athlete.
+    expect(find.text('Fetch weather'), findsNothing);
+    expect(find.textContaining('Route'), findsNothing);
+    expect(find.textContaining('not available yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('saving confirms on screen that the reading was stored', (
+    tester,
+  ) async {
+    final diary = makeDiary();
+    await pump(tester, diary);
+
+    final numberFields = find.descendant(
+      of: find.byType(NumericInput),
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(numberFields.at(0), '29');
+    await tester.enterText(numberFields.at(1), '70');
+    await tester.pump();
+
+    expect(find.textContaining('Saved ·'), findsNothing);
+
+    await tester.tap(find.text('Save conditions'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(diary.entries('environment'), hasLength(1));
+
+    // The confirmation lives in the summary panel at the foot of the page.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await tester.pump();
+    expect(find.textContaining('Saved ·'), findsOneWidget);
+
+    // Let the on-screen notification auto-close so no timer outlives the test.
+    await tester.pump(const Duration(seconds: 5));
   });
 }
