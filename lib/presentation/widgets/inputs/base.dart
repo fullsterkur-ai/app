@@ -11,6 +11,7 @@ class InputProperties {
     this.maxLength,
     this.min,
     this.max,
+    this.enabled = true,
   });
 
   final String? label;
@@ -20,6 +21,7 @@ class InputProperties {
   final int? maxLength;
   final int? min;
   final int? max;
+  final bool enabled;
 }
 
 class Input extends StatefulWidget {
@@ -47,8 +49,9 @@ class Input extends StatefulWidget {
     return RegExp(r'^-?\d*\.?\d*$').hasMatch(after.text) ? after : before;
   });
 
-  static final lengthLimitingTextInputFormatter = (int maxLength) =>
-      LengthLimitingTextInputFormatter(maxLength);
+  static LengthLimitingTextInputFormatter lengthLimitingTextInputFormatter(
+    int maxLength,
+  ) => LengthLimitingTextInputFormatter(maxLength);
 
   @override
   State<Input> createState() => _InputState();
@@ -83,29 +86,42 @@ class _InputState extends State<Input> {
             widget.inputProperties.label!,
             style: TextStyle(color: AppColor.fonts.secondary),
           ),
-        CupertinoTextField(
-          controller: widget.inputProperties.controller,
-          focusNode: _focusNode,
-          obscureText: widget.obscure,
-          keyboardType: widget.keyboardType,
-          decoration: BoxDecoration(
-            color: AppColor.background,
-            border: Border.all(
-              color: _focused ? AppColor.primary : AppColor.secondary,
-              width: 1,
+        MouseRegion(
+          cursor: widget.inputProperties.enabled
+              ? SystemMouseCursors.text
+              : SystemMouseCursors.forbidden,
+          child: CupertinoTextField(
+            controller: widget.inputProperties.controller,
+            focusNode: _focusNode,
+            obscureText: widget.obscure,
+            keyboardType: widget.keyboardType,
+            enabled: widget.inputProperties.enabled,
+            decoration: BoxDecoration(
+              color: widget.inputProperties.enabled
+                  ? AppColor.background
+                  : AppColor.secondary,
+              border: Border.all(
+                color: _focused ? AppColor.primary : AppColor.secondary,
+                width: 1,
+              ),
+              borderRadius: const BorderRadius.all(Radius.circular(10)),
             ),
-            borderRadius: BorderRadius.all(Radius.circular(10)),
+            padding: const EdgeInsetsGeometry.only(
+              top: 8,
+              bottom: 8,
+              left: 12,
+              right: 12,
+            ),
+            inputFormatters: widget.inputFormatters,
+            placeholder: widget.inputProperties.placeholder,
+            prefix: widget.prefix,
+            suffix: widget.suffix,
+            style: TextStyle(
+              color: widget.inputProperties.enabled
+                  ? AppColor.fonts.primary
+                  : AppColor.fonts.secondary,
+            ),
           ),
-          padding: EdgeInsetsGeometry.only(
-            top: 8,
-            bottom: 8,
-            left: 12,
-            right: 12,
-          ),
-          inputFormatters: widget.inputFormatters,
-          placeholder: widget.inputProperties.placeholder,
-          prefix: widget.prefix,
-          suffix: widget.suffix,
         ),
       ],
     );
