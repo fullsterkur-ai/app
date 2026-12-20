@@ -4,11 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 class NavBar extends StatelessWidget {
-  const NavBar();
+  const NavBar({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    return const DecoratedBox(
       decoration: BoxDecoration(color: AppColor.secondary),
       child: Padding(
         padding: EdgeInsetsGeometry.only(

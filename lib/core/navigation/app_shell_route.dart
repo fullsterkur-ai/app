@@ -17,17 +17,25 @@ final ShellRoute appShellRoute = ShellRoute(
       pageBuilder: (context, state) => NoTransitionPage(child: HomeScreen()),
       routes: [
         GoRoute(
-          path: 'train', // ← relative, no leading slash
-          pageBuilder: (context, state) =>
-              NoTransitionPage(child: TrainingScreen()),
+          path: 'train',
+          name: 'training',
+          pageBuilder: (context, state) {
+            final extra = state.extra;
+
+            final schedule = extra is Map
+                ? Map<String, dynamic>.from(extra)
+                : null;
+
+            return NoTransitionPage(child: TrainingScreen(schedule: schedule));
+          },
         ),
         GoRoute(
-          path: 'recovery', // ← relative, no leading slash
+          path: 'recovery',
           pageBuilder: (context, state) =>
               NoTransitionPage(child: RecoveryScreen()),
         ),
         GoRoute(
-          path: 'profile', // ← relative, no leading slash
+          path: 'profile',
           pageBuilder: (context, state) =>
               NoTransitionPage(child: ProfileScreen()),
         ),
