@@ -62,7 +62,8 @@ class RecoveryResult {
       recoveryTier: json['recovery_tier'] as String? ?? 'YELLOW',
       tierColorHex: json['tier_color_hex'] as String? ?? '#F59E0B',
       stateLabel: json['state_label'] as String? ?? 'Moderate Autonomic State',
-      readinessScore: (json['readiness_score'] as num?)?.toDouble() ??
+      readinessScore:
+          (json['readiness_score'] as num?)?.toDouble() ??
           (json['recovery_tier'] == 'GREEN'
               ? 92.0
               : (json['recovery_tier'] == 'RED' ? 32.0 : 68.0)),
@@ -70,11 +71,13 @@ class RecoveryResult {
       cnsReadiness: json['cns_readiness'] as String? ?? 'Moderate CNS Capacity',
       trainingPrescription:
           json['training_prescription'] as String? ?? 'Proceed with caution.',
-      recommendedActivities: (json['recommended_activities'] as List<dynamic>?)
+      recommendedActivities:
+          (json['recommended_activities'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           const <String>[],
-      jointHealthAdvisory: json['joint_health_advisory'] as String? ??
+      jointHealthAdvisory:
+          json['joint_health_advisory'] as String? ??
           'Maintain joint mobility and warm-up.',
       autonomicSummary: json['autonomic_summary'] as String? ?? '',
       greenProb: (probs?['green_prob'] as num?)?.toDouble() ?? 0.0,
@@ -86,7 +89,8 @@ class RecoveryResult {
       samplingRateHz: (json['sampling_rate_hz'] as num?)?.toDouble() ?? 30.0,
       durationSeconds: (json['duration_seconds'] as num?)?.toDouble() ?? 30.0,
       peakCount: json['peak_count'] as int? ?? 0,
-      rrIntervalsMs: (json['rr_intervals_ms'] as List<dynamic>?)
+      rrIntervalsMs:
+          (json['rr_intervals_ms'] as List<dynamic>?)
               ?.map((e) => (e as num).toDouble())
               .toList() ??
           const <double>[],

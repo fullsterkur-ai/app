@@ -19,14 +19,18 @@ class KinematicMetrics {
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
-      'bilateral_asymmetry_index_asi':
-          double.parse(bilateralAsymmetryIndexAsi.toStringAsFixed(2)),
-      'left_knee_valgus_deg':
-          double.parse(leftKneeValgusDeg.toStringAsFixed(2)),
-      'right_knee_valgus_deg':
-          double.parse(rightKneeValgusDeg.toStringAsFixed(2)),
-      'hip_lateral_shift_pct':
-          double.parse(hipLateralShiftPct.toStringAsFixed(2)),
+      'bilateral_asymmetry_index_asi': double.parse(
+        bilateralAsymmetryIndexAsi.toStringAsFixed(2),
+      ),
+      'left_knee_valgus_deg': double.parse(
+        leftKneeValgusDeg.toStringAsFixed(2),
+      ),
+      'right_knee_valgus_deg': double.parse(
+        rightKneeValgusDeg.toStringAsFixed(2),
+      ),
+      'hip_lateral_shift_pct': double.parse(
+        hipLateralShiftPct.toStringAsFixed(2),
+      ),
       'trunk_lean_deg': double.parse(trunkLeanDeg.toStringAsFixed(2)),
     };
   }
@@ -119,14 +123,14 @@ class BimodalFusionResult {
       rootCause: json['root_cause'] as String? ?? 'Homeostatic Balance',
       prescription: json['prescription'] as String? ?? '',
       diagnosticSummary: json['diagnostic_summary'] as String? ?? '',
-      actionItems: (json['action_items'] as List<dynamic>?)
+      actionItems:
+          (json['action_items'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           const <String>[],
       rpeCap: (json['rpe_cap'] as num?)?.toDouble() ?? 7.5,
       volumeReductionPct: (json['volume_reduction_pct'] as num?)?.toInt() ?? 0,
-      fusionConfidence:
-          (json['fusion_confidence'] as num?)?.toDouble() ?? 85.0,
+      fusionConfidence: (json['fusion_confidence'] as num?)?.toDouble() ?? 85.0,
       rmssdMs: (json['rmssd_ms'] as num?)?.toDouble() ?? 0.0,
       autonomicTier: json['autonomic_tier'] as String? ?? 'YELLOW',
       asiPct: (json['asi_pct'] as num?)?.toDouble() ?? 0.0,

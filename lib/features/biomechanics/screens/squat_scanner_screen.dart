@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/features/biomechanics/models/bimodal_fusion_models.dart';
 import 'package:app/features/biomechanics/services/squat_kinematic_analyzer.dart';
@@ -248,10 +249,10 @@ class _SquatScannerScreenState extends State<SquatScannerScreen> {
       }
 
       Point3D toNorm(PoseLandmark lm) => Point3D(
-            (lm.x / imgW).clamp(0.0, 1.0),
-            (lm.y / imgH).clamp(0.0, 1.0),
-            lm.z / imgW,
-          );
+        (lm.x / imgW).clamp(0.0, 1.0),
+        (lm.y / imgH).clamp(0.0, 1.0),
+        lm.z / imgW,
+      );
 
       final rawLandmarks = <int, Point3D>{
         11: toNorm(pose.landmarks[PoseLandmarkType.leftShoulder]!),
@@ -292,8 +293,9 @@ class _SquatScannerScreenState extends State<SquatScannerScreen> {
     final cam = _cameraController;
     if (cam == null) return null;
 
-    final rotation =
-        InputImageRotationValue.fromRawValue(cam.description.sensorOrientation);
+    final rotation = InputImageRotationValue.fromRawValue(
+      cam.description.sensorOrientation,
+    );
     if (rotation == null) return null;
 
     final format = InputImageFormatValue.fromRawValue(image.format.raw);
@@ -400,8 +402,10 @@ class _SquatScannerScreenState extends State<SquatScannerScreen> {
                 ),
               ),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 child: Text(
                   'Rep $reps / ${SquatKinematicAnalyzer.targetReps}',
                   style: TextStyle(
@@ -418,16 +422,18 @@ class _SquatScannerScreenState extends State<SquatScannerScreen> {
         if (widget.heartRateBpm != null)
           DecoratedBox(
             decoration: BoxDecoration(
-              color: (widget.autonomicTier.toUpperCase() == 'RED'
-                      ? AppColor.danger
-                      : AppColor.warning)
-                  .withValues(alpha: 0.14),
+              color:
+                  (widget.autonomicTier.toUpperCase() == 'RED'
+                          ? AppColor.danger
+                          : AppColor.warning)
+                      .withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                color: (widget.autonomicTier.toUpperCase() == 'RED'
-                        ? AppColor.danger
-                        : AppColor.warning)
-                    .withValues(alpha: 0.55),
+                color:
+                    (widget.autonomicTier.toUpperCase() == 'RED'
+                            ? AppColor.danger
+                            : AppColor.warning)
+                        .withValues(alpha: 0.55),
               ),
             ),
             child: Padding(
@@ -489,10 +495,7 @@ class _SquatScannerScreenState extends State<SquatScannerScreen> {
               Expanded(
                 child: Text(
                   _guidance,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColor.fonts.primary,
-                  ),
+                  style: TextStyle(fontSize: 13, color: AppColor.fonts.primary),
                 ),
               ),
             ],
@@ -594,8 +597,8 @@ class _SquatScannerScreenState extends State<SquatScannerScreen> {
                         color: leftValgus >= 15.0
                             ? AppColor.fonts.danger
                             : (leftValgus >= 10.0
-                                ? AppColor.fonts.warning
-                                : AppColor.fonts.success),
+                                  ? AppColor.fonts.warning
+                                  : AppColor.fonts.success),
                       ),
                     ),
                   ],
@@ -624,8 +627,8 @@ class _SquatScannerScreenState extends State<SquatScannerScreen> {
                         color: rightValgus >= 15.0
                             ? AppColor.fonts.danger
                             : (rightValgus >= 10.0
-                                ? AppColor.fonts.warning
-                                : AppColor.fonts.success),
+                                  ? AppColor.fonts.warning
+                                  : AppColor.fonts.success),
                       ),
                     ),
                   ],
@@ -668,8 +671,9 @@ class _SquatScannerScreenState extends State<SquatScannerScreen> {
                           border: Border.all(
                             color: selected
                                 ? AppColor.primary
-                                : AppColor.fonts.secondary
-                                    .withValues(alpha: 0.3),
+                                : AppColor.fonts.secondary.withValues(
+                                    alpha: 0.3,
+                                  ),
                           ),
                         ),
                         child: Padding(

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:app/features/biomechanics/models/bimodal_fusion_models.dart';
 
 class Point3D {
@@ -27,11 +28,7 @@ class OneEuroFilter {
   double _prevDx = 0.0;
   double _prevTimestampSec = 0.0;
 
-  OneEuroFilter({
-    this.minCutoff = 1.2,
-    this.beta = 0.03,
-    this.dCutoff = 1.0,
-  });
+  OneEuroFilter({this.minCutoff = 1.2, this.beta = 0.03, this.dCutoff = 1.0});
 
   double _alpha(double cutoff, double dt) {
     final tau = 1.0 / (2.0 * math.pi * cutoff);
@@ -76,12 +73,10 @@ class OneEuroFilter3D {
   final OneEuroFilter _fy;
   final OneEuroFilter _fz;
 
-  OneEuroFilter3D({
-    double minCutoff = 1.2,
-    double beta = 0.03,
-  })  : _fx = OneEuroFilter(minCutoff: minCutoff, beta: beta),
-        _fy = OneEuroFilter(minCutoff: minCutoff, beta: beta),
-        _fz = OneEuroFilter(minCutoff: minCutoff, beta: beta);
+  OneEuroFilter3D({double minCutoff = 1.2, double beta = 0.03})
+    : _fx = OneEuroFilter(minCutoff: minCutoff, beta: beta),
+      _fy = OneEuroFilter(minCutoff: minCutoff, beta: beta),
+      _fz = OneEuroFilter(minCutoff: minCutoff, beta: beta);
 
   Point3D filter(Point3D raw, double timestampSec) {
     return Point3D(
@@ -241,8 +236,8 @@ class SquatKinematicAnalyzer {
     final midHipX = (lHip.x + rHip.x) / 2.0;
     final midAnkleX = (lAnkle.x + rAnkle.x) / 2.0;
     final pelvicWidth = math.max(1e-3, (lHip.x - rHip.x).abs());
-    final hipShiftPct =
-        (((midHipX - midAnkleX).abs() / pelvicWidth) * 100.0).clamp(0.0, 100.0);
+    final hipShiftPct = (((midHipX - midAnkleX).abs() / pelvicWidth) * 100.0)
+        .clamp(0.0, 100.0);
 
     // 4. Trunk Lean Angle (deg) relative to vertical axis
     final midShoulder = Point3D(
@@ -287,8 +282,10 @@ class SquatKinematicAnalyzer {
             avgKneeAngle <= _currentPeak.minKneeFlexionDeg) {
           _currentPeak
             ..maxHipY = math.max(_currentPeak.maxHipY, hipY)
-            ..minKneeFlexionDeg =
-                math.min(_currentPeak.minKneeFlexionDeg, avgKneeAngle)
+            ..minKneeFlexionDeg = math.min(
+              _currentPeak.minKneeFlexionDeg,
+              avgKneeAngle,
+            )
             ..leftFlexionAtPeak = leftKneeAngle
             ..rightFlexionAtPeak = rightKneeAngle
             ..leftValgusAtPeak = leftValgus
@@ -362,14 +359,13 @@ class SquatKinematicAnalyzer {
 
     // ASI = |X_Left - X_Right| / max(X_Left, X_Right) * 100%
     final flexAsym = computeAsymmetryPct(meanLeftFlex, meanRightFlex);
-    final valgusAsym =
-        (meanLeftValgus > 2.0 || meanRightValgus > 2.0)
-            ? computeAsymmetryPct(
-                meanLeftValgus + 5.0,
-                meanRightValgus + 5.0,
-              )
-            : 0.0;
-    final compositeAsi = (0.55 * flexAsym + 0.45 * valgusAsym).clamp(0.0, 100.0);
+    final valgusAsym = (meanLeftValgus > 2.0 || meanRightValgus > 2.0)
+        ? computeAsymmetryPct(meanLeftValgus + 5.0, meanRightValgus + 5.0)
+        : 0.0;
+    final compositeAsi = (0.55 * flexAsym + 0.45 * valgusAsym).clamp(
+      0.0,
+      100.0,
+    );
 
     return KinematicMetrics(
       bilateralAsymmetryIndexAsi: compositeAsi,
@@ -436,7 +432,10 @@ class SquatKinematicAnalyzer {
 /// Generates realistic 5-rep squat landmark streams when camera hardware
 /// or ML Kit is unavailable (e.g., Web preview or Desktop).
 class SquatSimulationGenerator {
-  static Map<int, Point3D> sampleFrame(double elapsedSec, {bool fatigued = false}) {
+  static Map<int, Point3D> sampleFrame(
+    double elapsedSec, {
+    bool fatigued = false,
+  }) {
     // 1 rep every 2.2 seconds
     const double repPeriod = 2.2;
     final double phase = (elapsedSec % repPeriod) / repPeriod;
@@ -454,7 +453,11 @@ class SquatSimulationGenerator {
       23: Point3D(0.57 + shiftX, 0.50 + hipDrop, 0.0),
       24: Point3D(0.43 + shiftX, 0.50 + hipDrop, 0.0),
       25: Point3D(0.59 - valgusOffset, 0.72 + hipDrop * 0.2, -0.14 * depth),
-      26: Point3D(0.41 + valgusOffset * 0.35, 0.72 + hipDrop * 0.2, -0.12 * depth),
+      26: Point3D(
+        0.41 + valgusOffset * 0.35,
+        0.72 + hipDrop * 0.2,
+        -0.12 * depth,
+      ),
       27: const Point3D(0.60, 0.92, 0.0),
       28: const Point3D(0.40, 0.92, 0.0),
     };

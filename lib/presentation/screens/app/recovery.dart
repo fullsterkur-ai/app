@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/features/biomechanics/models/bimodal_fusion_models.dart';
@@ -77,8 +78,9 @@ class _RecoveryScreenState extends State<RecoveryScreen>
   void initState() {
     super.initState();
     _hostController = TextEditingController(text: _apiService.baseUrl);
-    _jointHostController =
-        TextEditingController(text: _apiService.jointAnalysisBaseUrl);
+    _jointHostController = TextEditingController(
+      text: _apiService.jointAnalysisBaseUrl,
+    );
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
@@ -225,8 +227,9 @@ class _RecoveryScreenState extends State<RecoveryScreen>
     if (nowMs - _lastFrameTimestampMs < 30) {
       return;
     }
-    final frameDtMs =
-        _lastFrameTimestampMs > 0 ? (nowMs - _lastFrameTimestampMs) : 33;
+    final frameDtMs = _lastFrameTimestampMs > 0
+        ? (nowMs - _lastFrameTimestampMs)
+        : 33;
     _lastFrameTimestampMs = nowMs;
 
     final metrics = _extractFrameOpticalMetrics(image);
@@ -271,9 +274,10 @@ class _RecoveryScreenState extends State<RecoveryScreen>
         _accumulatedValidMs += clampedDt;
 
         final newSecondsRemaining =
-            (_targetDurationSec - (_accumulatedValidMs / 1000.0))
-                .ceil()
-                .clamp(0, _targetDurationSec);
+            (_targetDurationSec - (_accumulatedValidMs / 1000.0)).ceil().clamp(
+              0,
+              _targetDurationSec,
+            );
 
         setState(() {
           _isFingerCoveringLens = true;
@@ -302,8 +306,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
         if (_contactLostFrames > 240) {
           _resetToIdle();
           setState(() {
-            _errorMessage =
-                'Scan cancelled: Fingertip was removed for over 8 seconds. Please keep your finger firmly covering the camera and flashlight throughout the test.';
+            _errorMessage = 'Scan cancelled: Fingertip was removed for over 8 seconds. Please keep your finger firmly covering the camera and flashlight throughout the test.';
           });
           return;
         }
@@ -311,8 +314,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
         setState(() {
           _isFingerCoveringLens = false;
           _isPausedDueToFingerLoss = true;
-          _guidanceMessage =
-              'FINGERTIP CONTACT LOST! PAUSED - Press finger firmly on lens & flash to resume.';
+          _guidanceMessage = 'FINGERTIP CONTACT LOST! PAUSED - Press finger firmly on lens & flash to resume.';
         });
       }
     }
@@ -368,17 +370,15 @@ class _RecoveryScreenState extends State<RecoveryScreen>
       final redCoverage = chromaCount > 0 ? redPassCount / chromaCount : 0.0;
 
       // Strict fingertip transillumination + full-lens spatial uniformity check
-      final bool isFinger = (meanV >= 168.0) &&
+      final bool isFinger =
+          (meanV >= 168.0) &&
           (meanU <= 116.0) &&
           (chromaDiff >= 52.0) &&
           (meanY >= 35.0 && meanY <= 240.0) &&
           (stdY <= 38.0) &&
           (redCoverage >= 0.85);
 
-      return _OpticalMetrics(
-        luminance: meanY,
-        isFingerCovering: isFinger,
-      );
+      return _OpticalMetrics(luminance: meanY, isFingerCovering: isFinger);
     } else {
       final plane = image.planes[0];
       final bytes = plane.bytes;
@@ -413,7 +413,8 @@ class _RecoveryScreenState extends State<RecoveryScreen>
       final redCoverage = sampleCount > 0 ? redPassCount / sampleCount : 0.0;
 
       final luminance = (0.299 * meanR) + (0.587 * meanG) + (0.114 * meanB);
-      final isFinger = (meanR >= 140.0) &&
+      final isFinger =
+          (meanR >= 140.0) &&
           (meanR >= meanG * 1.5) &&
           (meanR >= meanB * 2.2) &&
           (meanB <= 90.0) &&
@@ -467,8 +468,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
 
     if (_rawSignals.length < 360 || _timestampsMs.length < 360) {
       setState(() {
-        _errorMessage =
-            'Scan incomplete: Less than 12 seconds of stable pulse data was captured. Please hold your finger steadily over the camera and flashlight.';
+        _errorMessage = 'Scan incomplete: Less than 12 seconds of stable pulse data was captured. Please hold your finger steadily over the camera and flashlight.';
         _state = ScannerState.idle;
       });
       return;
@@ -532,8 +532,9 @@ class _RecoveryScreenState extends State<RecoveryScreen>
       _startCountdownTimer();
 
       int tick = 0;
-      _simulationTimer =
-          Timer.periodic(const Duration(milliseconds: 33), (timer) {
+      _simulationTimer = Timer.periodic(const Duration(milliseconds: 33), (
+        timer,
+      ) {
         if (!mounted || _state != ScannerState.measuring) {
           timer.cancel();
           return;
@@ -542,7 +543,8 @@ class _RecoveryScreenState extends State<RecoveryScreen>
         final tSec = tick * 0.0333;
         final elapsedMs = tSec * 1000.0;
 
-        final cardiac = 0.8 * math.sin(2 * math.pi * 1.15 * tSec) +
+        final cardiac =
+            0.8 * math.sin(2 * math.pi * 1.15 * tSec) +
             0.35 * math.sin(4 * math.pi * 1.15 * tSec + 0.5) +
             0.15 * math.sin(6 * math.pi * 1.15 * tSec + 1.2);
         final rsa = 0.2 * math.sin(2 * math.pi * 0.25 * tSec);
@@ -627,8 +629,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
               rmssdMs: _analysisResult?.rmssdMs ?? 38.0,
               heartRateBpm: _analysisResult?.heartRateBpm,
               autonomicTier: _analysisResult?.recoveryTier ?? 'Yellow',
-              autonomicScanId:
-                  _analysisResult?.timestamp ?? 'standalone_scan',
+              autonomicScanId: _analysisResult?.timestamp ?? 'standalone_scan',
               apiService: _apiService,
               onFusionComplete: (fusionRes) {
                 setState(() {
@@ -771,8 +772,9 @@ class _RecoveryScreenState extends State<RecoveryScreen>
                   onTap: () {
                     setState(() {
                       _apiService.baseUrl = _hostController.text.trim();
-                      _apiService.jointAnalysisBaseUrl =
-                          _jointHostController.text.trim();
+                      _apiService.jointAnalysisBaseUrl = _jointHostController
+                          .text
+                          .trim();
                       _showHostSettings = false;
                     });
                     showNotification(
@@ -801,8 +803,8 @@ class _RecoveryScreenState extends State<RecoveryScreen>
     final Color statusFontColor = _isPausedDueToFingerLoss
         ? AppColor.fonts.warning
         : (_isFingerCoveringLens
-            ? AppColor.fonts.success
-            : AppColor.fonts.secondary);
+              ? AppColor.fonts.success
+              : AppColor.fonts.secondary);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -814,15 +816,15 @@ class _RecoveryScreenState extends State<RecoveryScreen>
             color: _isPausedDueToFingerLoss
                 ? AppColor.warning.withValues(alpha: 0.14)
                 : (_isFingerCoveringLens
-                    ? AppColor.success.withValues(alpha: 0.14)
-                    : AppColor.secondary),
+                      ? AppColor.success.withValues(alpha: 0.14)
+                      : AppColor.secondary),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: _isPausedDueToFingerLoss
                   ? AppColor.warning.withValues(alpha: 0.6)
                   : (_isFingerCoveringLens
-                      ? AppColor.success.withValues(alpha: 0.5)
-                      : AppColor.secondary),
+                        ? AppColor.success.withValues(alpha: 0.5)
+                        : AppColor.secondary),
             ),
           ),
           child: Padding(
@@ -834,8 +836,8 @@ class _RecoveryScreenState extends State<RecoveryScreen>
                   _isPausedDueToFingerLoss
                       ? LucideIcons.triangle_exclamation_point
                       : (_isFingerCoveringLens
-                          ? LucideIcons.fingerprint_pattern
-                          : LucideIcons.info),
+                            ? LucideIcons.fingerprint_pattern
+                            : LucideIcons.info),
                   size: 18,
                   color: statusColor,
                 ),
@@ -881,10 +883,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: AppColor.secondary,
-                    border: Border.all(
-                      color: AppColor.background,
-                      width: 3,
-                    ),
+                    border: Border.all(color: AppColor.background, width: 3),
                   ),
                   child: SizedBox(
                     width: 176,
@@ -977,9 +976,10 @@ class _RecoveryScreenState extends State<RecoveryScreen>
                       primaryColor: _isPausedDueToFingerLoss
                           ? AppColor.warning
                           : (_isFingerCoveringLens
-                              ? AppColor.success
-                              : AppColor.primary),
-                      isMeasuring: _state == ScannerState.measuring &&
+                                ? AppColor.success
+                                : AppColor.primary),
+                      isMeasuring:
+                          _state == ScannerState.measuring &&
                           !_isPausedDueToFingerLoss,
                       animationPhase: _animController.value,
                     ),
@@ -1113,8 +1113,10 @@ class _RecoveryScreenState extends State<RecoveryScreen>
                     decoration: const BoxDecoration(color: AppColor.background),
                     child: FractionallySizedBox(
                       alignment: Alignment.centerLeft,
-                      widthFactor:
-                          (result.readinessScore / 100.0).clamp(0.0, 1.0),
+                      widthFactor: (result.readinessScore / 100.0).clamp(
+                        0.0,
+                        1.0,
+                      ),
                       child: DecoratedBox(
                         decoration: BoxDecoration(color: tierColor),
                       ),
@@ -1360,11 +1362,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
         child: Row(
           spacing: 10,
           children: <Widget>[
-            const Icon(
-              LucideIcons.circle_x,
-              color: AppColor.danger,
-              size: 20,
-            ),
+            const Icon(LucideIcons.circle_x, color: AppColor.danger, size: 20),
             Expanded(
               child: Text(
                 _errorMessage!,

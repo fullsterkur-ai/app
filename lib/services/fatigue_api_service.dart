@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:app/features/biomechanics/models/bimodal_fusion_models.dart';
 import 'package:app/models/recovery_result.dart';
 import 'package:http/http.dart' as http;
@@ -16,10 +17,12 @@ class ApiException implements Exception {
 }
 
 class FatigueApiService {
-  static const String _envRecoveryUrl =
-      String.fromEnvironment('RECOVERY_API_URL');
-  static const String _envJointUrl =
-      String.fromEnvironment('JOINT_ANALYSIS_API_URL');
+  static const String _envRecoveryUrl = String.fromEnvironment(
+    'RECOVERY_API_URL',
+  );
+  static const String _envJointUrl = String.fromEnvironment(
+    'JOINT_ANALYSIS_API_URL',
+  );
   static const String _envApiUrl = String.fromEnvironment('API_URL');
 
   /// Default base URL configuration:
@@ -41,9 +44,9 @@ class FatigueApiService {
   FatigueApiService({
     String? initialBaseUrl,
     String? initialJointAnalysisBaseUrl,
-  })  : baseUrl = initialBaseUrl ?? defaultBaseUrl(),
-        jointAnalysisBaseUrl =
-            initialJointAnalysisBaseUrl ?? defaultJointAnalysisBaseUrl();
+  }) : baseUrl = initialBaseUrl ?? defaultBaseUrl(),
+       jointAnalysisBaseUrl =
+           initialJointAnalysisBaseUrl ?? defaultJointAnalysisBaseUrl();
 
   /// Post optical time-series stream to backend DSP & ML pipeline.
   /// Automatically tries candidate URLs if primary host is unreachable.
@@ -121,8 +124,7 @@ class FatigueApiService {
       'Last error: $lastErrorMsg\n\n'
       'Ensure the recovery_backend server is running on port 8000 or update the Backend URL below.',
       errorCode: 'ALL_HOSTS_UNREACHABLE',
-      recommendation:
-          'Check that USB cable is plugged in (adb reverse tcp:8000 tcp:8000) or Wi-Fi IP is correct.',
+      recommendation: 'Check that USB cable is plugged in (adb reverse tcp:8000 tcp:8000) or Wi-Fi IP is correct.',
     );
   }
 
@@ -189,8 +191,7 @@ class FatigueApiService {
       'Could not reach recovery_joint_analysis backend on port 8004.\n'
       'Last error: $lastErrorMsg',
       errorCode: 'JOINT_ANALYSIS_UNREACHABLE',
-      recommendation:
-          'Start recovery_joint_analysis (port 8004) or update the Joint Analysis URL in settings.',
+      recommendation: 'Start recovery_joint_analysis (port 8004) or update the Joint Analysis URL in settings.',
     );
   }
 

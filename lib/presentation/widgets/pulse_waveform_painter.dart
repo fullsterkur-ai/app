@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:flutter/widgets.dart';
 
@@ -87,8 +88,9 @@ class PulseWaveformPainter extends CustomPainter {
     );
 
     final fillPaint = Paint()
-      ..shader =
-          fillGradient.createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+      ..shader = fillGradient.createShader(
+        Rect.fromLTWH(0, 0, size.width, size.height),
+      )
       ..style = PaintingStyle.fill;
 
     canvas.drawPath(fillPath, fillPaint);

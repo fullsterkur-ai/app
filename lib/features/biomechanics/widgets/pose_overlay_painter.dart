@@ -79,7 +79,14 @@ class PoseOverlayPainter extends CustomPainter {
       ..color = AppColor.fonts.primary
       ..style = PaintingStyle.fill;
 
-    for (final pt in <Offset>[lShoulder, rShoulder, lHip, rHip, lAnkle, rAnkle]) {
+    for (final pt in <Offset>[
+      lShoulder,
+      rShoulder,
+      lHip,
+      rHip,
+      lAnkle,
+      rAnkle,
+    ]) {
       canvas.drawCircle(pt, 5.0, neutralJointPaint);
     }
 
