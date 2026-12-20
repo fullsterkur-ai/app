@@ -3,12 +3,7 @@ import 'package:app/presentation/screens/app/profile.dart';
 import 'package:app/presentation/screens/app/recovery.dart';
 import 'package:app/presentation/screens/app/training.dart';
 import 'package:app/presentation/shells/app/index.dart';
-//import 'package:app/presentation/screens/training/screens/create_program_screen.dart';
-//import 'package:app/presentation/screens/training/screens/explore_programs_screen.dart';
-//import 'package:app/presentation/screens/training/screens/new_empty_workout.dart';
-//import 'package:app/presentation/screens/training/screens/training_history_screen.dart';
-//import 'package:app/presentation/screens/training/screens/generated_schedule_screen.dart';
-//import 'package:app/presentation/screens/training/screens/workout_execution_screen.dart';
+import 'package:app/presentation/screens/training/screens/create_program_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -34,6 +29,13 @@ final ShellRoute appShellRoute = ShellRoute(
 
             return NoTransitionPage(child: TrainingScreen(schedule: schedule));
           },
+          routes: [
+            GoRoute(
+              path: 'create-program',
+              name: 'create-program',
+              builder: (context, state) => const CreateProgramScreen(),
+            ),
+          ],
         ),
         GoRoute(
           path: 'recovery',

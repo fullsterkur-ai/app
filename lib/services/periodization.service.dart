@@ -1,5 +1,6 @@
 import 'package:app/core/clients/api.dart';
 import 'package:app/core/api_response.dart';
+import 'package:app/models/program_options.dart';
 
 class PeriodizationService {
   final ApiClient _api = ApiClient();
@@ -40,6 +41,15 @@ class PeriodizationService {
     );
 
     return _handleResponse(response);
+  }
+
+  // Get dropdown options for program creation.
+  Future<ProgramOptions> getProgramOptions() async {
+    final response = await _api.get('$_basePath/options');
+
+    final data = _handleResponse(response);
+
+    return ProgramOptions.fromJson(data);
   }
 
   // Retrieve training dashboard data.

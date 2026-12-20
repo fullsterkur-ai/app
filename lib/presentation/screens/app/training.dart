@@ -6,8 +6,7 @@ import 'package:app/presentation/widgets/heading.dart';
 import 'package:flutter/widgets.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:toastification/toastification.dart';
-
-//import 'package:go_router/go_router.dart';
+import 'package:go_router/go_router.dart';
 
 class TrainingScreen extends StatelessWidget {
   const TrainingScreen({super.key, this.schedule});
@@ -105,10 +104,10 @@ class TrainingScreen extends StatelessWidget {
           Button(
             text: 'Create program',
             variant: ButtonVariant.secondary,
-            /*onTap: () {
+            onTap: () {
               context.pushNamed('create-program');
-            },*/
-            onTap: () => _showComingSoon(context, 'create-program'),
+            },
+            // onTap: () => _showComingSoon(context, 'create-program'),
           ),
 
           const SizedBox(height: 12),
