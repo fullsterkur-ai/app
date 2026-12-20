@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:app/features/biomechanics/models/bimodal_fusion_models.dart';
 import 'package:app/models/recovery_result.dart';
 import 'package:http/http.dart' as http;
 
@@ -17,6 +18,8 @@ class ApiException implements Exception {
 class FatigueApiService {
   static const String _envRecoveryUrl =
       String.fromEnvironment('RECOVERY_API_URL');
+  static const String _envJointUrl =
+      String.fromEnvironment('JOINT_ANALYSIS_API_URL');
   static const String _envApiUrl = String.fromEnvironment('API_URL');
 
   /// Default base URL configuration:
@@ -27,10 +30,20 @@ class FatigueApiService {
     return 'http://127.0.0.1:8000';
   }
 
-  String baseUrl;
+  static String defaultJointAnalysisBaseUrl() {
+    if (_envJointUrl.isNotEmpty) return _envJointUrl;
+    return 'http://127.0.0.1:8004';
+  }
 
-  FatigueApiService({String? initialBaseUrl})
-      : baseUrl = initialBaseUrl ?? defaultBaseUrl();
+  String baseUrl;
+  String jointAnalysisBaseUrl;
+
+  FatigueApiService({
+    String? initialBaseUrl,
+    String? initialJointAnalysisBaseUrl,
+  })  : baseUrl = initialBaseUrl ?? defaultBaseUrl(),
+        jointAnalysisBaseUrl =
+            initialJointAnalysisBaseUrl ?? defaultJointAnalysisBaseUrl();
 
   /// Post optical time-series stream to backend DSP & ML pipeline.
   /// Automatically tries candidate URLs if primary host is unreachable.
@@ -110,6 +123,74 @@ class FatigueApiService {
       errorCode: 'ALL_HOSTS_UNREACHABLE',
       recommendation:
           'Check that USB cable is plugged in (adb reverse tcp:8000 tcp:8000) or Wi-Fi IP is correct.',
+    );
+  }
+
+  /// Post Subsystem 1 + Subsystem 2 metrics to the standalone
+  /// recovery_joint_analysis Bimodal Fusion Engine.
+  Future<BimodalFusionResult> submitBimodalFusion(
+    BimodalFusionRequest requestPayload,
+  ) async {
+    final candidateHosts = <String>{
+      jointAnalysisBaseUrl,
+      if (_envJointUrl.isNotEmpty) _envJointUrl,
+      'http://127.0.0.1:8004',
+      'http://localhost:8004',
+      'http://10.0.2.2:8004',
+    }.toList();
+
+    String? lastErrorMsg;
+
+    for (final host in candidateHosts) {
+      try {
+        final uri = Uri.parse('$host/api/v1/recovery/bimodal-fusion');
+        final response = await http
+            .post(
+              uri,
+              headers: const <String, String>{
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+              },
+              body: jsonEncode(requestPayload.toJson()),
+            )
+            .timeout(const Duration(seconds: 10));
+
+        final Map<String, dynamic> data =
+            jsonDecode(response.body) as Map<String, dynamic>;
+
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          jointAnalysisBaseUrl = host;
+          return BimodalFusionResult.fromJson(data);
+        } else {
+          final message =
+              data['message'] ?? data['detail'] ?? 'Bimodal fusion failed';
+          throw ApiException(
+            message.toString(),
+            errorCode: data['error_code']?.toString(),
+            recommendation: data['recommendation']?.toString(),
+          );
+        }
+      } on TimeoutException {
+        lastErrorMsg = 'Connection to $host timed out';
+        continue;
+      } on FormatException catch (e) {
+        throw ApiException(
+          'Failed to parse bimodal response: ${e.message}',
+          errorCode: 'INVALID_RESPONSE_FORMAT',
+        );
+      } catch (e) {
+        if (e is ApiException) rethrow;
+        lastErrorMsg = e.toString();
+        continue;
+      }
+    }
+
+    throw ApiException(
+      'Could not reach recovery_joint_analysis backend on port 8004.\n'
+      'Last error: $lastErrorMsg',
+      errorCode: 'JOINT_ANALYSIS_UNREACHABLE',
+      recommendation:
+          'Start recovery_joint_analysis (port 8004) or update the Joint Analysis URL in settings.',
     );
   }
 

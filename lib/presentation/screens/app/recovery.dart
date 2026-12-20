@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
+import 'package:app/features/biomechanics/models/bimodal_fusion_models.dart';
+import 'package:app/features/biomechanics/screens/bimodal_result_screen.dart';
+import 'package:app/features/biomechanics/screens/squat_scanner_screen.dart';
 import 'package:app/models/recovery_result.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/container.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
-import 'package:app/presentation/widgets/inputs/textInput.dart';
+import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/presentation/widgets/loading.dart';
 import 'package:app/presentation/widgets/pulse_waveform_painter.dart';
 import 'package:app/services/fatigue_api_service.dart';
@@ -24,6 +27,8 @@ enum ScannerState {
   measuring,
   analyzing,
   resultsView,
+  squatScanning,
+  bimodalResultsView,
 }
 
 class RecoveryScreen extends StatefulWidget {
@@ -58,9 +63,11 @@ class _RecoveryScreenState extends State<RecoveryScreen>
   late final AnimationController _animController;
   final FatigueApiService _apiService = FatigueApiService();
   late final TextEditingController _hostController;
+  late final TextEditingController _jointHostController;
   bool _showHostSettings = false;
 
   RecoveryResult? _analysisResult;
+  BimodalFusionResult? _bimodalResult;
   String? _errorMessage;
 
   bool _isSimulationMode = false;
@@ -70,6 +77,8 @@ class _RecoveryScreenState extends State<RecoveryScreen>
   void initState() {
     super.initState();
     _hostController = TextEditingController(text: _apiService.baseUrl);
+    _jointHostController =
+        TextEditingController(text: _apiService.jointAnalysisBaseUrl);
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
@@ -84,6 +93,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
     _simulationTimer?.cancel();
     _animController.dispose();
     _hostController.dispose();
+    _jointHostController.dispose();
     _disposeCamera();
     super.dispose();
   }
@@ -310,6 +320,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
 
   _OpticalMetrics _extractFrameOpticalMetrics(CameraImage image) {
     double totalY = 0.0;
+    double totalY2 = 0.0;
     int sampleCount = 0;
 
     if (image.format.group == ImageFormatGroup.yuv420 &&
@@ -323,34 +334,46 @@ class _RecoveryScreenState extends State<RecoveryScreen>
 
       const stepY = 16;
       for (int i = 0; i < bytesY.length; i += stepY) {
-        totalY += bytesY[i];
+        final yVal = bytesY[i].toDouble();
+        totalY += yVal;
+        totalY2 += yVal * yVal;
         sampleCount++;
       }
 
       int totalU = 0;
-      int uCount = 0;
-      const stepChroma = 16;
-      for (int i = 0; i < bytesU.length; i += stepChroma) {
-        totalU += bytesU[i];
-        uCount++;
-      }
-
       int totalV = 0;
-      int vCount = 0;
-      for (int i = 0; i < bytesV.length; i += stepChroma) {
-        totalV += bytesV[i];
-        vCount++;
+      int chromaCount = 0;
+      int redPassCount = 0;
+      const stepChroma = 16;
+      final minChromaLen = math.min(bytesU.length, bytesV.length);
+      for (int i = 0; i < minChromaLen; i += stepChroma) {
+        final uVal = bytesU[i];
+        final vVal = bytesV[i];
+        totalU += uVal;
+        totalV += vVal;
+        chromaCount++;
+        if (vVal >= 165 && (vVal - uVal) >= 48) {
+          redPassCount++;
+        }
       }
 
       final meanY = sampleCount > 0 ? totalY / sampleCount : 0.0;
-      final meanU = uCount > 0 ? totalU / uCount : 128.0;
-      final meanV = vCount > 0 ? totalV / vCount : 128.0;
+      final varianceY = sampleCount > 0
+          ? math.max(0.0, (totalY2 / sampleCount) - (meanY * meanY))
+          : 999.0;
+      final stdY = math.sqrt(varianceY);
+      final meanU = chromaCount > 0 ? totalU / chromaCount : 128.0;
+      final meanV = chromaCount > 0 ? totalV / chromaCount : 128.0;
       final chromaDiff = meanV - meanU;
+      final redCoverage = chromaCount > 0 ? redPassCount / chromaCount : 0.0;
 
-      final bool isFinger = (meanV >= 158.0) &&
-          (meanU <= 122.0) &&
-          (chromaDiff >= 40.0) &&
-          (meanY >= 35.0 && meanY <= 245.0);
+      // Strict fingertip transillumination + full-lens spatial uniformity check
+      final bool isFinger = (meanV >= 168.0) &&
+          (meanU <= 116.0) &&
+          (chromaDiff >= 52.0) &&
+          (meanY >= 35.0 && meanY <= 240.0) &&
+          (stdY <= 38.0) &&
+          (redCoverage >= 0.85);
 
       return _OpticalMetrics(
         luminance: meanY,
@@ -361,7 +384,9 @@ class _RecoveryScreenState extends State<RecoveryScreen>
       final bytes = plane.bytes;
       double totalR = 0.0;
       double totalG = 0.0;
+      double totalG2 = 0.0;
       double totalB = 0.0;
+      int redPassCount = 0;
 
       const step = 24;
       for (int i = 0; i < bytes.length - 3; i += step) {
@@ -370,19 +395,30 @@ class _RecoveryScreenState extends State<RecoveryScreen>
         final r = bytes[i + 2];
         totalR += r;
         totalG += g;
+        totalG2 += g * g;
         totalB += b;
         sampleCount++;
+        if (r >= 140 && r >= g * 1.5 && r >= b * 2.2) {
+          redPassCount++;
+        }
       }
 
       final meanR = sampleCount > 0 ? totalR / sampleCount : 0.0;
       final meanG = sampleCount > 0 ? totalG / sampleCount : 0.0;
       final meanB = sampleCount > 0 ? totalB / sampleCount : 0.0;
+      final varianceG = sampleCount > 0
+          ? math.max(0.0, (totalG2 / sampleCount) - (meanG * meanG))
+          : 999.0;
+      final stdG = math.sqrt(varianceG);
+      final redCoverage = sampleCount > 0 ? redPassCount / sampleCount : 0.0;
 
       final luminance = (0.299 * meanR) + (0.587 * meanG) + (0.114 * meanB);
-      final isFinger = (meanR >= 135.0) &&
+      final isFinger = (meanR >= 140.0) &&
           (meanR >= meanG * 1.5) &&
           (meanR >= meanB * 2.2) &&
-          (meanB <= 95.0);
+          (meanB <= 90.0) &&
+          (stdG <= 38.0) &&
+          (redCoverage >= 0.85);
 
       return _OpticalMetrics(
         luminance: meanG > 0 ? meanG : luminance,
@@ -445,9 +481,26 @@ class _RecoveryScreenState extends State<RecoveryScreen>
       );
 
       if (!mounted) return;
+      final tierUpper = result.recoveryTier.toUpperCase();
+      final needsJointScan = tierUpper == 'YELLOW' || tierUpper == 'RED';
+
+      if (needsJointScan) {
+        // Release PPG rear camera before handing off to ML Kit Pose camera
+        await _disposeCamera();
+        if (!mounted) return;
+        showNotification(
+          context,
+          title:
+              '$tierUpper fatigue detected (rMSSD ${result.rmssdMs.toStringAsFixed(1)} ms). Moving to Joint Analysis...',
+          type: ToastificationType.warning,
+        );
+      }
+
       setState(() {
         _analysisResult = result;
-        _state = ScannerState.resultsView;
+        _state = needsJointScan
+            ? ScannerState.squatScanning
+            : ScannerState.resultsView;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -525,6 +578,7 @@ class _RecoveryScreenState extends State<RecoveryScreen>
       _state = ScannerState.idle;
       _errorMessage = null;
       _analysisResult = null;
+      _bimodalResult = null;
       _secondsRemaining = _targetDurationSec;
       _displayWaveformBuffer.clear();
       _rawSignals.clear();
@@ -536,6 +590,18 @@ class _RecoveryScreenState extends State<RecoveryScreen>
       _accumulatedValidMs = 0.0;
       _guidanceMessage =
           'Position index finger gently over rear camera & flash';
+    });
+    if (_cameraController == null && !_isSimulationMode) {
+      await _initializeCamera();
+    }
+  }
+
+  Future<void> _openSquatScanner() async {
+    await _disposeCamera();
+    if (!mounted) return;
+    setState(() {
+      _errorMessage = null;
+      _state = ScannerState.squatScanning;
     });
   }
 
@@ -550,7 +616,39 @@ class _RecoveryScreenState extends State<RecoveryScreen>
           _buildTopBar(),
           if (_showHostSettings) _buildHostSettingsPanel(),
           if (_errorMessage != null) _buildErrorBanner(),
-          if (_state == ScannerState.resultsView && _analysisResult != null)
+          if (_state == ScannerState.bimodalResultsView &&
+              _bimodalResult != null)
+            BimodalResultScreen(
+              result: _bimodalResult!,
+              onRestart: _resetToIdle,
+            )
+          else if (_state == ScannerState.squatScanning)
+            SquatScannerScreen(
+              rmssdMs: _analysisResult?.rmssdMs ?? 38.0,
+              heartRateBpm: _analysisResult?.heartRateBpm,
+              autonomicTier: _analysisResult?.recoveryTier ?? 'Yellow',
+              autonomicScanId:
+                  _analysisResult?.timestamp ?? 'standalone_scan',
+              apiService: _apiService,
+              onFusionComplete: (fusionRes) {
+                setState(() {
+                  _bimodalResult = fusionRes;
+                  _state = ScannerState.bimodalResultsView;
+                });
+              },
+              onCancel: () async {
+                setState(() {
+                  _state = _analysisResult != null
+                      ? ScannerState.resultsView
+                      : ScannerState.idle;
+                });
+                if (_cameraController == null && !_isSimulationMode) {
+                  await _initializeCamera();
+                }
+              },
+            )
+          else if (_state == ScannerState.resultsView &&
+              _analysisResult != null)
             _buildResultsView()
           else
             _buildScannerActiveFlow(),
@@ -631,18 +729,25 @@ class _RecoveryScreenState extends State<RecoveryScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 10,
         children: <Widget>[
-          TertiaryHeading(text: 'Recovery Backend API Host'),
+          TertiaryHeading(text: 'Recovery & Joint Analysis Hosts'),
           TextInput(
             inputProperties: InputProperties(
-              label: 'FastAPI Endpoint URL',
+              label: 'Subsystem 1: Recovery PPG URL',
               placeholder: 'http://127.0.0.1:8000',
               controller: _hostController,
             ),
           ),
+          TextInput(
+            inputProperties: InputProperties(
+              label: 'Subsystem 2: Joint Analysis URL',
+              placeholder: 'http://127.0.0.1:8004',
+              controller: _jointHostController,
+            ),
+          ),
           Text(
-            '• USB / Local: http://127.0.0.1:8000\n'
-            '• Android Emulator: http://10.0.2.2:8000\n'
-            '• Physical Device (Wi-Fi): http://<PC_LAN_IP>:8000',
+            '• USB / Local: http://127.0.0.1:8000 (PPG) & :8004 (Joint)\n'
+            '• Android Emulator: http://10.0.2.2:8000 & :8004\n'
+            '• Physical Device (Wi-Fi): http://<PC_LAN_IP>:8000 & :8004',
             style: TextStyle(
               fontSize: 11,
               height: 1.4,
@@ -661,16 +766,18 @@ class _RecoveryScreenState extends State<RecoveryScreen>
               ),
               Expanded(
                 child: Button(
-                  text: 'Save Host',
+                  text: 'Save Hosts',
                   variant: ButtonVariant.primary,
                   onTap: () {
                     setState(() {
                       _apiService.baseUrl = _hostController.text.trim();
+                      _apiService.jointAnalysisBaseUrl =
+                          _jointHostController.text.trim();
                       _showHostSettings = false;
                     });
                     showNotification(
                       context,
-                      title: 'Recovery API host updated',
+                      title: 'Backend hosts updated',
                       type: ToastificationType.success,
                     );
                   },
@@ -885,12 +992,18 @@ class _RecoveryScreenState extends State<RecoveryScreen>
         ),
 
         // Action Trigger Button
-        if (_state == ScannerState.idle)
+        if (_state == ScannerState.idle) ...<Widget>[
           Button(
             text: 'Initiate ${_targetDurationSec}s Scan',
             variant: ButtonVariant.primary,
             onTap: _startMeasurementFlow,
           ),
+          Button(
+            text: 'Standalone 5-Rep Squat Scan',
+            variant: ButtonVariant.secondary,
+            onTap: _openSquatScanner,
+          ),
+        ],
         if (_state == ScannerState.measuring ||
             _state == ScannerState.fingerDetecting)
           Button(
@@ -1162,6 +1275,12 @@ class _RecoveryScreenState extends State<RecoveryScreen>
               ],
             ),
           ),
+
+        Button(
+          text: 'Run 5-Rep Squat Joint Scan',
+          variant: ButtonVariant.primary,
+          onTap: _openSquatScanner,
+        ),
 
         // Record New Session Button
         Button(
