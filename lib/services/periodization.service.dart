@@ -78,4 +78,68 @@ class PeriodizationService {
 
     return _handleResponse(response);
   }
+
+  // Handle the BFF response format:
+  // { success: true, statusMessage: "...", body: {...} }
+  Map<String, dynamic> _handleBffResponse(ApiResponse response) {
+    final decoded = response.json();
+
+    if (!response.success) {
+      throw Exception(decoded['body']?.toString() ?? 'Request failed');
+    }
+
+    return Map<String, dynamic>.from(decoded['body'] as Map);
+  }
+
+  // Retrieve expert-created programs.
+  Future<List<Map<String, dynamic>>> getPrograms() async {
+    final response = await _api.get('$_basePath/programs');
+
+    final data = _handleBffResponse(response);
+
+    return List<Map<String, dynamic>>.from(
+      (data['programs'] as List).map(
+        (program) => Map<String, dynamic>.from(program as Map),
+      ),
+    );
+  }
+
+  // Retrieve one program.
+  Future<Map<String, dynamic>> getProgram(String id) async {
+    final response = await _api.get('$_basePath/programs/$id');
+
+    final data = _handleBffResponse(response);
+
+    return Map<String, dynamic>.from(data['program'] as Map);
+  }
+
+  // Create an expert-created program.
+  Future<Map<String, dynamic>> createProgram(
+    Map<String, dynamic> program,
+  ) async {
+    final response = await _api.post('$_basePath/programs', body: program);
+
+    final data = _handleBffResponse(response);
+
+    return Map<String, dynamic>.from(data['program'] as Map);
+  }
+
+  // Update a program.
+  Future<Map<String, dynamic>> updateProgram(
+    String id,
+    Map<String, dynamic> program,
+  ) async {
+    final response = await _api.put('$_basePath/programs/$id', body: program);
+
+    final data = _handleBffResponse(response);
+
+    return Map<String, dynamic>.from(data['program'] as Map);
+  }
+
+  // Delete a program.
+  Future<void> deleteProgram(String id) async {
+    final response = await _api.delete('$_basePath/programs/$id');
+
+    _handleBffResponse(response);
+  }
 }

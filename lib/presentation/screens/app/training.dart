@@ -112,10 +112,10 @@ class TrainingScreen extends StatelessWidget {
               Button(
                 text: 'Explore programs',
                 variant: ButtonVariant.secondary,
-                /*onTap: () {
+                onTap: () {
                   context.pushNamed('explore-programs');
-                },*/
-                onTap: () => _showComingSoon(context, 'explore-programs'),
+                },
+                // onTap: () => _showComingSoon(context, 'explore-programs'),
               ),
               Button(
                 text: 'Training history',
