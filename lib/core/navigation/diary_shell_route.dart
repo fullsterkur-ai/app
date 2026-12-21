@@ -64,8 +64,13 @@ final ShellRoute diaryShellRoute = ShellRoute(
     ),
     GoRoute(
       path: '/app/add-food',
-      builder: (context, state) =>
-          const TitledScreenShell(title: 'Add Food', child: FoodPicker()),
+      // The nutrient target cards push this route with the target they are
+      // trying to fill; dropping `extra` would quietly turn a target-aware
+      // picker into a blank one.
+      builder: (context, state) => TitledScreenShell(
+        title: 'Add Food',
+        child: FoodPicker(requirement: state.extra as Map<String, dynamic>?),
+      ),
     ),
     GoRoute(
       path: '/app/notifications',

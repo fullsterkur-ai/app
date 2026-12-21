@@ -140,15 +140,14 @@ Future<String?> openQuickBiteSheet(BuildContext context) {
                   'id': DateTime.now().microsecondsSinceEpoch.toString(),
                   'name': option.label,
                   'grams': amount.toDouble(),
-                  'carbs': double.parse(
-                    (amount * option.carbsPer100g / 100).toStringAsFixed(1),
-                  ),
-                  'protein': double.parse(
-                    (amount * option.proteinPer100g / 100).toStringAsFixed(1),
-                  ),
-                  'fat': double.parse(
-                    (amount * option.fatPer100g / 100).toStringAsFixed(1),
-                  ),
+                  // Per 100 g, not the amount eaten: guidancePayload reads
+                  // per100 and pairs it with `grams` to work out the intake.
+                  'per100': {
+                    'carbs': option.carbsPer100g,
+                    'protein': option.proteinPer100g,
+                    'fat': option.fatPer100g,
+                  },
+                  'source': 'quick-bite',
                   'time': nowIso,
                 },
               ]),
