@@ -16,11 +16,15 @@ class Button extends StatefulWidget {
     this.onTapDown,
     this.onTapUp,
     this.onTapCancel,
+    this.prefix,
+    this.suffix,
+    this.alignment = MainAxisAlignment.center,
   });
 
   final ButtonVariant variant;
   final String text;
   final bool disabled;
+  final MainAxisAlignment alignment;
 
   final double? width;
   final VoidCallback? onTap;
@@ -29,6 +33,8 @@ class Button extends StatefulWidget {
   final GestureTapDownCallback? onTapDown;
   final GestureTapUpCallback? onTapUp;
   final VoidCallback? onTapCancel;
+  final Widget? prefix;
+  final Widget? suffix;
 
   @override
   State<Button> createState() => _ButtonState();
@@ -107,15 +113,25 @@ class _ButtonState extends State<Button> {
                     vertical: 12,
                     horizontal: 8,
                   ),
-                  child: Text(
-                    widget.text,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: widget.disabled
-                          ? AppColor.fonts.secondary
-                          : AppColor.fonts.primary,
-                    ),
+                  child: Row(
+                    mainAxisAlignment: widget.alignment,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    spacing: 8,
+                    children: [
+                      if (widget.prefix != null) widget.prefix!,
+                      Flexible(
+                        child: Text(
+                          widget.text,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: widget.disabled
+                                ? AppColor.fonts.secondary
+                                : AppColor.fonts.primary,
+                          ),
+                        ),
+                      ),
+                      if (widget.suffix != null) widget.suffix!,
+                    ],
                   ),
                 ),
               ),
