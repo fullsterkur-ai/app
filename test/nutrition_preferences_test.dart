@@ -59,6 +59,38 @@ void main() {
     await tester.tap(find.byType(AppToggle).last);
     await tester.pumpAndSettle();
 
-    expect(persisted.single['fullDay'], isTrue);
+    expect(persisted.first['fullDay'], isTrue);
+  });
+
+  testWidgets('full-day toggle asks for a fresh plan', (tester) async {
+    final diary = makeDiary();
+    await pump(tester, diary);
+
+    await tester.tap(find.byType(AppToggle).last);
+    await tester.pumpAndSettle();
+
+    // The switch feeds `full_day_nutrition` to the backend, so flipping it has
+    // to ask for a new plan rather than wait for an unrelated field to change.
+    expect(persisted.first['planRefreshPending'], isTrue);
+    expect(diary.data['planRefreshPending'], isNot(true));
+  });
+
+  testWidgets('withdrawing research consent still stamps the audit fields', (
+    tester,
+  ) async {
+    final diary = makeDiary({
+      'researchConsent': true,
+      'consentVersion': 'c4-diary-export-v1',
+      'consentUpdatedAt': '2026-01-01T00:00:00.000Z',
+    });
+    await pump(tester, diary);
+
+    await tester.tap(find.byType(AppToggle).first);
+    await tester.pumpAndSettle();
+
+    final saved = persisted.single;
+    expect(saved['researchConsent'], isFalse);
+    expect(saved['consentVersion'], 'c4-diary-export-v1');
+    expect(saved['consentUpdatedAt'], isNot('2026-01-01T00:00:00.000Z'));
   });
 }

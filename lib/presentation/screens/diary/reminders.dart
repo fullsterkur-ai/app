@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
@@ -67,9 +69,11 @@ class _RemindersState extends State<Reminders> {
     final upcoming = pending
         .where((e) => entryTime(e).isAfter(now.add(const Duration(hours: 4))))
         .toList();
-    final shown = _tab == 0
-        ? (actionNeeded.isNotEmpty ? actionNeeded : pending)
-        : (upcoming.isNotEmpty ? upcoming : rows);
+    // Each tab shows its own slice and nothing else. Falling back to the wider
+    // list put finished reminders under "Upcoming Schedule", and repeated the
+    // upcoming ones under "Action Needed" where the strip below already lists
+    // them. An empty slice is what the empty state is for.
+    final shown = _tab == 0 ? actionNeeded : upcoming;
 
     return DiaryPage(
       [
@@ -228,18 +232,27 @@ class _RemindersState extends State<Reminders> {
     AthleteDiary diary,
     Entry e,
   ) async {
-    final key = e['kind'] == 'Food'
-        ? 'foods'
-        : e['kind'] == 'Sleep'
-        ? 'bedtime'
-        : 'drinks';
-    final before = diary.data[key];
-    if (key == 'drinks') {
-      await quickDrink(c);
+    final kind = e['kind'];
+    // Sleep is watched across every field the sleep screen can write: it
+    // records waking as `wake`, and acting on a bedtime reminder by logging
+    // the night that follows is the common case, so watching `bedtime` alone
+    // left the reminder pending after the athlete had already answered it.
+    final keys = kind == 'Food'
+        ? const ['foods']
+        : kind == 'Sleep'
+        ? const ['bedtime', 'wake', 'sleep']
+        : const ['drinks'];
+    final before = {for (final k in keys) k: jsonEncode(diary.data[k])};
+    if (kind == 'Food') {
+      await c.push('/app/add-food');
+    } else if (kind == 'Sleep') {
+      await c.push('/app/sleep');
     } else {
-      await c.push(key == 'foods' ? '/app/add-food' : '/app/sleep');
+      await quickDrink(c);
     }
-    if (c.mounted && before != diary.data[key]) {
+    final changed =
+        c.mounted && keys.any((k) => before[k] != jsonEncode(diary.data[k]));
+    if (changed) {
       final current = diary
           .entries('reminders')
           .where((r) => r['id'] == e['id'])
@@ -250,11 +263,11 @@ class _RemindersState extends State<Reminders> {
           () => diary.replace('reminders', current, {
             ...current,
             if (e['requirement'] == null) 'status': 'Completed',
-            'responseStatus': key == 'drinks'
-                ? 'Drank it'
-                : key == 'foods'
+            'responseStatus': kind == 'Food'
                 ? 'Ate it'
-                : 'Sleep now',
+                : kind == 'Sleep'
+                ? 'Sleep now'
+                : 'Drank it',
             'respondedAt': DateTime.now().toUtc().toIso8601String(),
             'responseScheduled': e['scheduled'] ?? e['time'],
           }),

@@ -350,22 +350,15 @@ class _NutritionState extends State<NutritionScreen> {
                               runSpacing: 6,
                               children: [
                                 for (final (code, label) in _mealTimingOptions)
-                                  ChoiceChip(
-                                    label: Text(
-                                      label,
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        color: AppColor.fonts.primary,
-                                      ),
-                                    ),
+                                  SelectableTile(
+                                    label: label,
+                                    pill: true,
+                                    background: AppColor.secondary,
                                     selected:
                                         diary.data['lastMealTiming'] == code &&
                                         diary.data['lastMealTimingDay'] ==
                                             dayKey(now),
-                                    showCheckmark: false,
-                                    backgroundColor: AppColor.secondary,
-                                    selectedColor: AppColor.primary,
-                                    onSelected: (_) => save(
+                                    onTap: () => save(
                                       c,
                                       () => diary.change({
                                         'lastMealTiming': code,
@@ -644,10 +637,13 @@ class _NutritionState extends State<NutritionScreen> {
   Widget _targetCard(BuildContext c, Map<String, dynamic> target) {
     final isFluid = target['nutrient'] == 'fluid';
     final completed = target['status'] == 'completed';
-    final low = (target['range_low'] as num).toStringAsFixed(0);
-    final high = (target['range_high'] as num).toStringAsFixed(0);
+    // Nullable, like _portionMeasureStrip reads the same fields: a target that
+    // arrives without its numbers should cost us the numbers, not the screen.
+    final low = ((target['range_low'] as num?) ?? 0).toStringAsFixed(0);
+    final high = ((target['range_high'] as num?) ?? 0).toStringAsFixed(0);
     final unit = target['unit']?.toString() ?? 'g';
-    final remaining = (target['remaining_amount'] as num).toStringAsFixed(0);
+    final remaining = ((target['remaining_amount'] as num?) ?? 0)
+        .toStringAsFixed(0);
     final options = (target['suggested_options'] as List? ?? []).cast<String>();
 
     return DecoratedBox(

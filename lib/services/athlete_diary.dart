@@ -17,6 +17,19 @@ String dayKey(DateTime time) =>
 DateTime entryTime(Entry entry) =>
     DateTime.parse(entry['time'] as String).toLocal();
 
+/// Reads the device-cached diary. A `FormatException` from here would be
+/// indistinguishable from the one [AthleteDiary.open] throws for an expired
+/// session, which would sign the athlete out over a damaged cache, so an
+/// unreadable cache is treated as an empty one instead.
+Entry _readCache(String? raw) {
+  if (raw == null) return <String, dynamic>{};
+  try {
+    return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+  } catch (_) {
+    return <String, dynamic>{};
+  }
+}
+
 class AthleteDiary extends ChangeNotifier {
   AthleteDiary(
     this.persist, [
@@ -61,10 +74,8 @@ class AthleteDiary extends ChangeNotifier {
       throw const FormatException('Session expired');
     }
     if (response == null || !response.success) {
-      final cached = raw != null
-          ? Map<String, dynamic>.from(jsonDecode(raw) as Map)
-          : <String, dynamic>{};
-      final offline = AthleteDiary(saveLocally, cached)..displayName = name;
+      final offline = AthleteDiary(saveLocally, _readCache(raw))
+        ..displayName = name;
       await DiaryPlatform.sync(offline.data);
       return offline;
     }
@@ -72,7 +83,8 @@ class AthleteDiary extends ChangeNotifier {
     var revision = response.apiResponseBody['revision'] as int;
     var remote = Map<String, dynamic>.from(response.apiResponseBody['data']);
     if (revision == 0 && raw != null) {
-      remote = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      final cached = _readCache(raw);
+      if (cached.isNotEmpty) remote = cached;
     }
     final diary = AthleteDiary((value) async {
       final api = ApiClient();
@@ -150,6 +162,7 @@ class AthleteDiary extends ChangeNotifier {
         'diet',
         'allergies',
         'dislikes',
+        'fullDay',
       ].any(patch.containsKey);
       final next = {...data, ...patch};
       if (requiresPlan) {
