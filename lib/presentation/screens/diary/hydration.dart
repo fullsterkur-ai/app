@@ -58,6 +58,14 @@ class _HydrationState extends State<HydrationScreen> {
   int _selectedMl = 500;
   int _bottleCount = 1;
   bool _customMode = false;
+
+  /// Drinks the athlete has swiped away. change() flips `saving` and notifies
+  /// before the entry actually leaves `data`, so without this the rebuild that
+  /// notification triggers would put the dismissed row back in the tree and
+  /// Flutter would throw over it.
+  final _dismissed = <String>{};
+
+  static String _rowKey(Entry row) => '${row['id'] ?? row['time']}';
   final _customCtrl = TextEditingController();
   String _type = 'Water';
   DateTime? _consumed;
@@ -131,8 +139,10 @@ class _HydrationState extends State<HydrationScreen> {
         ifAbsent: () => e['count'],
       );
     }
-    final history = [...diary.entries('drinks')]
-      ..sort((a, b) => entryTime(b).compareTo(entryTime(a)));
+    final history = [
+      for (final row in diary.entries('drinks'))
+        if (!_dismissed.contains(_rowKey(row))) row,
+    ]..sort((a, b) => entryTime(b).compareTo(entryTime(a)));
 
     if (!widget.quick) {
       final payload = guidancePayload(diary);
@@ -340,7 +350,7 @@ class _HydrationState extends State<HydrationScreen> {
             hint('Swipe left to delete a drink.'),
             for (final e in history.take(12))
               Dismissible(
-                key: ValueKey('drink-${e['id'] ?? e['time']}'),
+                key: ValueKey('drink-${_rowKey(e)}'),
                 direction: DismissDirection.endToStart,
                 background: Container(
                   alignment: Alignment.centerRight,
@@ -355,8 +365,10 @@ class _HydrationState extends State<HydrationScreen> {
                     size: 20,
                   ),
                 ),
-                onDismissed: (_) =>
-                    save(c, () => diary.replace('drinks', e, null)),
+                onDismissed: (_) {
+                  setState(() => _dismissed.add(_rowKey(e)));
+                  save(c, () => diary.replace('drinks', e, null));
+                },
                 child: link(
                   '${e['count']} × ${volume(e['ml'])}',
                   Icons.water_drop_outlined,
