@@ -1,5 +1,6 @@
 import 'package:app/presentation/screens/diary/food_preferences.dart';
 import 'package:app/presentation/screens/diary/hydration.dart';
+import 'package:app/presentation/screens/diary/nutrition.dart';
 import 'package:app/presentation/screens/diary/nutrition_preferences.dart';
 import 'package:app/presentation/screens/diary/sleep.dart';
 import 'package:app/presentation/shells/diary/index.dart';
@@ -46,6 +47,28 @@ final ShellRoute diaryShellRoute = ShellRoute(
       builder: (context, state) => const TitledScreenShell(
         title: 'Nutrition Preferences',
         child: NutritionPreferencesScreen(),
+      ),
+    ),
+    GoRoute(
+      path: '/app/nutrition',
+      builder: (context, state) =>
+          const TitledScreenShell(title: 'Nutrition', child: NutritionScreen()),
+    ),
+    GoRoute(
+      path: '/app/recovery-nutrition',
+      builder: (context, state) => const TitledScreenShell(
+        title: 'Recovery Nutrition',
+        child: NutritionScreen(initialPhase: 2),
+      ),
+    ),
+    GoRoute(
+      path: '/app/add-food',
+      // The nutrient target cards push this route with the target they are
+      // trying to fill; dropping `extra` would quietly turn a target-aware
+      // picker into a blank one.
+      builder: (context, state) => TitledScreenShell(
+        title: 'Add Food',
+        child: FoodPicker(requirement: state.extra as Map<String, dynamic>?),
       ),
     ),
   ],
