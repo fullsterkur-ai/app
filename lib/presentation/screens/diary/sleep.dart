@@ -394,8 +394,8 @@ class _MoonPainter extends CustomPainter {
 void editNight(BuildContext c, AthleteDiary d, Entry e) {
   var start = DateTime.parse(e['start']).toLocal();
   var end = entryTime(e);
-  String quality = e['quality'];
-  String mood = e['mood'];
+  String quality = e['quality'] as String? ?? qualities.first;
+  String mood = e['mood'] as String? ?? moods.first;
 
   Future<void> saveAndClose(BuildContext ctx) async {
     Navigator.pop(ctx);

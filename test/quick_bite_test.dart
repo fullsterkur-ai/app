@@ -1,5 +1,6 @@
 import 'package:app/presentation/screens/diary/quick_bite_sheet.dart';
 import 'package:app/services/athlete_diary.dart';
+import 'package:app/services/nutrition_plan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,9 +57,7 @@ void main() {
           'id': '1',
           'name': 'Banana',
           'grams': 120.0,
-          'carbs': 27.4,
-          'protein': 1.3,
-          'fat': 0.4,
+          'per100': {'carbs': 22.8, 'protein': 1.1, 'fat': 0.3},
           'time': DateTime.now().toUtc().toIso8601String(),
         },
       ]);
@@ -124,6 +123,15 @@ void main() {
     expect(diary.today('foods'), isNotEmpty);
     expect(diary.today('foods').first['name'], 'Banana');
     expect(planRefreshes, greaterThan(0));
+
+    // The macros have to survive into the plan request, not just the diary:
+    // guidancePayload reads them from `per100`, so writing them anywhere else
+    // logs the food and silently drops it from the recalculation.
+    final logged = (guidancePayload(diary)['recorded_foods'] as List).first;
+    expect(logged['name'], 'Banana');
+    expect(logged['carbs_per_100g'], isNotNull);
+    expect(logged['protein_per_100g'], isNotNull);
+    expect(logged['fat_per_100g'], isNotNull);
 
     await tester.pumpWidget(const SizedBox());
   });
