@@ -149,6 +149,11 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
     setState(() {
       _fetching = true;
       _fetchError = null;
+      // Judge each attempt on its own. The backend answers 404 both when the
+      // weather route isn't deployed and when it can't find the city, so a
+      // typo used to retire the fetch button for the rest of the visit and
+      // leave no way to correct the spelling.
+      _outdoorUnavailable = false;
     });
     try {
       final result = await _service.getCurrentEnvironment(city: city);
