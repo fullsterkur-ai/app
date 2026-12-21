@@ -4,7 +4,6 @@ import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/container.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
-import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/services/athlete_diary.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:flutter/material.dart';
@@ -351,7 +350,12 @@ Future<double?> _openNumberSheet(
       children: [
         title(heading),
         hint(note),
-        TextInput(
+        // Input rather than TextInput: this sheet only ever takes a number
+        // (body weight, gym temperature), and TextInput pins the keyboard to
+        // TextInputType.text, which opens the letter keyboard over a field
+        // that rejects letters.
+        Input(
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputProperties: InputProperties(
             label: label,
             placeholder: placeholder,
