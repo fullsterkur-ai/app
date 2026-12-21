@@ -16,9 +16,14 @@ Map<String, dynamic> guidancePayload(AthleteDiary diary) {
   // Prefer the most recent reading logged on the Environment screen — it
   // distinguishes measured-indoor conditions from an outdoor-weather estimate.
   // Fall back to the gym preference when no conditions have been logged yet.
+  // Only today's conditions describe today's session. Without a cutoff, one
+  // outdoor reading would keep reporting that weather for every session after
+  // it, however long ago it was taken.
   final envReadings = [...diary.entries('environment')]
     ..sort((a, b) => entryTime(b).compareTo(entryTime(a)));
-  final envReading = envReadings.firstOrNull;
+  final envReading = envReadings
+      .where((e) => now.difference(entryTime(e)).inHours < 24)
+      .firstOrNull;
   final environment =
       (envReading?['environmentType'] as String?) ??
       {

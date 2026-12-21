@@ -163,6 +163,7 @@ class AthleteDiary extends ChangeNotifier {
         'allergies',
         'dislikes',
         'fullDay',
+        'environment',
       ].any(patch.containsKey);
       final next = {...data, ...patch};
       if (requiresPlan) {

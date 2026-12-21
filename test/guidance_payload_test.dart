@@ -81,4 +81,48 @@ void main() {
     expect(payload.containsKey('temperature_c'), isFalse);
     expect(payload.containsKey('environmental_data_source'), isFalse);
   });
+
+  test('a reading older than a day no longer describes the session', () {
+    final payload = guidancePayload(
+      diaryWith({
+        'gym': 'Indoor non-AC',
+        'environment': [
+          {
+            'time': iso(DateTime.now().subtract(const Duration(days: 6))),
+            'environmentType': 'OUTDOOR',
+            'temperatureC': 31.0,
+            'humidityPct': 80.0,
+            'dataSource': 'OPENWEATHER',
+            'measured': false,
+          },
+        ],
+      }),
+    );
+    expect(payload['environment_type'], 'INDOOR_NON_AC');
+    expect(payload.containsKey('temperature_c'), isFalse);
+  });
+
+  test('saving conditions asks for a fresh plan', () async {
+    final persisted = <Entry>[];
+    final diary = AthleteDiary(
+      (data) async => persisted.add(Map<String, dynamic>.from(data)),
+      <String, dynamic>{},
+      (_) async => <String, dynamic>{},
+    );
+
+    await diary.add('environment', [
+      {
+        'time': iso(DateTime.now()),
+        'environmentType': 'OUTDOOR',
+        'temperatureC': 31.0,
+        'humidityPct': 80.0,
+        'dataSource': 'OPENWEATHER',
+        'measured': false,
+      },
+    ]);
+
+    // The reading only reaches the recommendation engine through a plan
+    // request, so logging one has to mark the plan stale.
+    expect(persisted.first['planRefreshPending'], isTrue);
+  });
 }
