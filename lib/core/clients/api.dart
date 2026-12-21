@@ -17,6 +17,15 @@ class ApiClient {
     print('Configured API client with base url $baseUrl');
   }
 
+  Future<Map<String, String>> get defaultHeaders async {
+    final token = await SecureStorage.instance.getToken();
+    return {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+  }
+
   Future<ApiResponse> request(
     String method,
     String path, {
@@ -25,19 +34,8 @@ class ApiClient {
   }) async {
     final uri = Uri.parse('$baseUrl$path');
 
-    final defaultHeaders = {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      ...?headers,
-    };
-
-    final authorizationToken = await SecureStorage.instance.getToken();
-    if (authorizationToken != null) {
-      defaultHeaders['Authorization'] = 'Bearer $authorizationToken';
-    }
-
     final request = http.Request(method, uri)
-      ..headers.addAll(defaultHeaders)
+      ..headers.addAll({...await defaultHeaders, ...?headers})
       ..body = body != null ? json.encode(body) : '';
 
     final streamedResponse = await _client.send(request);
