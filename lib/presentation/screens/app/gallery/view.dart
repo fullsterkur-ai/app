@@ -367,6 +367,17 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
                 Row(
                   spacing: 14,
                   children: [
+                    if (isVideo)
+                      Clickable(
+                        child: const Icon(
+                          LucideIcons.scan_eye,
+                          color: AppColor.primary,
+                        ),
+                        onTap: () => context.push(
+                          '/app/train/analysis',
+                          extra: metadata,
+                        ),
+                      ),
                     Clickable(
                       child: Icon(
                         metadata.url == null
