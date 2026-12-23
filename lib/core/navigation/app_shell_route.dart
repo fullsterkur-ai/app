@@ -5,6 +5,7 @@ import 'package:app/presentation/screens/app/training.dart';
 import 'package:app/presentation/shells/app/index.dart';
 import 'package:app/presentation/screens/training/screens/create_program_screen.dart';
 import 'package:app/presentation/screens/training/screens/generated_schedule_screen.dart';
+import 'package:app/presentation/screens/training/screens/workout_execution_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -44,6 +45,20 @@ final ShellRoute appShellRoute = ShellRoute(
 
                 return GeneratedScheduleScreen(
                   schedule: Map<String, dynamic>.from(extra['schedule']),
+                );
+              },
+            ),
+            GoRoute(
+              path: 'workout-execution',
+              name: 'workout-execution',
+              builder: (context, state) {
+                final extra = state.extra as Map<String, dynamic>;
+
+                return WorkoutExecutionScreen(
+                  schedule: Map<String, dynamic>.from(extra['schedule']),
+                  session: Map<String, dynamic>.from(extra['session']),
+                  weekNumber: extra['week_number'] as int,
+                  dayNumber: extra['day_number'] as int,
                 );
               },
             ),

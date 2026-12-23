@@ -20,6 +20,61 @@ class TrainingScreen extends StatelessWidget {
     );
   }
 
+  void _showCreateProgramOptions(BuildContext context) {
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Create programme options',
+      barrierColor: const Color(0x80000000),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) {
+        return SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: AppContainer(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SecondaryHeading(text: 'Create a programme'),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Choose how you want to create your training programme.',
+                        style: TextStyle(
+                          color: AppColor.fonts.secondary,
+                          fontSize: AppFont.normal,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      Button(
+                        text: 'Create manually',
+                        variant: ButtonVariant.secondary,
+                        onTap: () => _showComingSoon(context, 'manual program'),
+                      ),
+                      const SizedBox(height: 12),
+
+                      Button(
+                        text: 'Generate with AI',
+                        variant: ButtonVariant.primary,
+                        onTap: () {
+                          Navigator.of(dialogContext).pop();
+                          context.pushNamed('create-program');
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final weeks = _mapList(schedule?['weeks']);
@@ -70,7 +125,7 @@ class TrainingScreen extends StatelessWidget {
             Button(
               text: 'Start training',
               variant: ButtonVariant.primary,
-              /*onTap: () {
+              onTap: () {
                 context.pushNamed(
                   'workout-execution',
                   extra: {
@@ -80,8 +135,7 @@ class TrainingScreen extends StatelessWidget {
                     'day_number': dayNumber,
                   },
                 );
-              },*/
-              onTap: () => _showComingSoon(context, 'workout'),
+              },
             ),
           ],
 
@@ -96,7 +150,7 @@ class TrainingScreen extends StatelessWidget {
             /*onTap: () {
               context.pushNamed('new-workout');
             },*/
-            onTap: () => _showComingSoon(context, 'new-workout'),
+            onTap: () => _showComingSoon(context, 'empty-workout'),
           ),
 
           const SizedBox(height: 12),
@@ -105,9 +159,8 @@ class TrainingScreen extends StatelessWidget {
             text: 'Create program',
             variant: ButtonVariant.secondary,
             onTap: () {
-              context.pushNamed('create-program');
+              _showCreateProgramOptions(context);
             },
-            // onTap: () => _showComingSoon(context, 'create-program'),
           ),
 
           const SizedBox(height: 12),
@@ -115,10 +168,9 @@ class TrainingScreen extends StatelessWidget {
           Button(
             text: 'Explore programs',
             variant: ButtonVariant.secondary,
-            /*onTap: () {
+            onTap: () {
               context.pushNamed('explore-programs');
-            },*/
-            onTap: () => _showComingSoon(context, 'explore-programs'),
+            },
           ),
 
           const SizedBox(height: 12),
