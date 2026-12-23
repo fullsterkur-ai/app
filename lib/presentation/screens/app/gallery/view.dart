@@ -56,20 +56,31 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
     }
   }
 
-  Future<void> _handleUploadToCloud(File file, MediaMetadata metadata) async {
-    if (kIsWeb) return;
-    if (metadata.url != null) return;
+  Future<MediaMetadata?> _handleUploadToCloud(
+    File file,
+    MediaMetadata metadata,
+  ) async {
+    if (kIsWeb) return null;
+    if (metadata.url != null) return null;
+    if (!mounted) return null;
     try {
+      showNotification(
+        context,
+        title: 'Uploading...',
+        type: ToastificationType.info,
+      );
+
       final updated = await (galleryService as OfflineGalleryService)
           .uploadToCloud(file, metadata);
+      if (!mounted) return null;
       setState(() => _metadata = updated);
-      if (mounted) {
-        showNotification(
-          context,
-          title: 'Uploaded to cloud',
-          type: ToastificationType.success,
-        );
-      }
+      showNotification(
+        context,
+        title: 'Uploaded to cloud',
+        type: ToastificationType.success,
+      );
+
+      return updated;
     } catch (error) {
       print(error);
       if (mounted) {
@@ -79,7 +90,17 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
           type: ToastificationType.error,
         );
       }
+      return null;
     }
+  }
+
+  Future<void> _handleAnalysisRequest(File file, MediaMetadata metadata) async {
+    final latest = metadata.url == null
+        ? await _handleUploadToCloud(file, metadata) ?? metadata
+        : metadata;
+
+    if (!mounted) return;
+    context.push('/app/train/analysis', extra: latest);
   }
 
   String? getPathFromContext() {
@@ -373,10 +394,8 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
                           LucideIcons.scan_eye,
                           color: AppColor.primary,
                         ),
-                        onTap: () => context.push(
-                          '/app/train/analysis',
-                          extra: metadata,
-                        ),
+                        onTap: () =>
+                            _handleAnalysisRequest(File(path), metadata),
                       ),
                     Clickable(
                       child: Icon(
