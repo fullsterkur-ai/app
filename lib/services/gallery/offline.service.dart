@@ -76,6 +76,9 @@ class OfflineGalleryService implements GalleryService {
       XFile.fromData(file.readAsBytesSync(), mimeType: mimeTypeOf(file.path)),
       metadata,
     );
+    if (url == null) throw Exception('Unable to retrieve url from upload');
+    final uuid = url.split('/').last.split('.').first;
+    await updateMediaField(file.uri, 'uuid', uuid);
     return await updateMediaField(file.uri, 'url', url);
   }
 
