@@ -1,4 +1,4 @@
-import 'package:app/core/clients/secure_storage.dart';
+import 'package:app/core/auth_state.dart';
 import 'package:app/core/navigation/app_shell_route.dart';
 import 'package:app/presentation/screens/app/gallery/index.dart';
 import 'package:app/presentation/screens/app/gallery/view.dart';
@@ -20,21 +20,25 @@ import 'package:app/presentation/screens/signup/index.dart';
 import 'package:app/presentation/shells/titled_screen/index.dart';
 import 'package:go_router/go_router.dart';
 
+// pages that can be opened without logging in
+const publicRoutes = ['/loading', '/signup', '/signin'];
+
+/// Sends users who are not logged in to the sign in page.
+/// Public pages are never redirected, so this can not loop.
+Future<String?> authRedirect(AuthState auth, String location) async {
+  if (publicRoutes.contains(location)) return null;
+
+  final loggedIn = await auth.checkLogin();
+  if (!loggedIn) return '/signin';
+  return null;
+}
+
 final GoRouter appRouter = GoRouter(
   initialLocation: '/loading',
-  redirect: (context, state) async {
-    final location = state.matchedLocation;
-    final token = await SecureStorage.instance.getToken();
-    final hasLoggedIn = token != null;
-
-    if (!hasLoggedIn &&
-        !(location == '/loading' ||
-            location == '/signup' ||
-            location == '/signin')) {
-      return '/signup';
-    }
-    return null;
-  },
+  // run the redirect again when the user is logged out
+  refreshListenable: AuthState.instance,
+  redirect: (context, state) =>
+      authRedirect(AuthState.instance, state.matchedLocation),
   routes: <RouteBase>[
     GoRoute(path: '/loading', builder: (context, state) => LoadingScreen()),
     GoRoute(

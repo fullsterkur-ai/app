@@ -1,14 +1,21 @@
 import 'dart:convert';
 
 import 'package:app/core/api_response.dart';
-import 'package:app/core/clients/secure_storage.dart';
+import 'package:app/core/auth_state.dart';
 import 'package:http/http.dart' as http;
 
 class ApiClient {
-  static const String baseUrl = String.fromEnvironment('API_URL');
-  final _client = http.Client();
+  static const String _envBaseUrl = String.fromEnvironment('API_URL');
+  final String baseUrl;
+  final http.Client _client;
+  final AuthState _auth;
 
-  ApiClient() {
+  ApiClient({
+    http.Client? httpClient,
+    AuthState? auth,
+    this.baseUrl = _envBaseUrl,
+  }) : _client = httpClient ?? http.Client(),
+       _auth = auth ?? AuthState.instance {
     if (baseUrl.isEmpty) {
       throw Exception(
         'API_URL is not defined. Run with --dart-define-from-file .env',
@@ -18,7 +25,7 @@ class ApiClient {
   }
 
   Future<Map<String, String>> get defaultHeaders async {
-    final token = await SecureStorage.instance.getToken();
+    final token = await _auth.getToken();
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
@@ -34,14 +41,28 @@ class ApiClient {
   }) async {
     final uri = Uri.parse('$baseUrl$path');
 
+    final requestHeaders = {...await defaultHeaders, ...?headers};
     final request = http.Request(method, uri)
-      ..headers.addAll({...await defaultHeaders, ...?headers})
+      ..headers.addAll(requestHeaders)
       ..body = body != null ? json.encode(body) : '';
 
     final streamedResponse = await _client.send(request);
     final response = ApiResponse.fromHttpResponse(
       await http.Response.fromStream(streamedResponse),
     );
+
+    // 401 means the BFF did not accept our token (expired, wrong signature
+    // or bad claims), so log the user out. On the login page a 401 only
+    // means a wrong password, so that one is skipped.
+    final sentToken = requestHeaders['Authorization']?.replaceFirst(
+      'Bearer ',
+      '',
+    );
+    if (response.statusCode == 401 &&
+        sentToken != null &&
+        path != '/auth/login') {
+      await _auth.tokenRejected(sentToken);
+    }
 
     return response;
   }
