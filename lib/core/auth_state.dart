@@ -75,6 +75,8 @@ class AuthState extends ChangeNotifier with WidgetsBindingObserver {
     // Only log out if it is still the current token, so a slow request from
     // an old login does not log out a new one.
     if (token == _token) {
+      // TODO: when the BFF supports refresh tokens, try to refresh here first
+      // and only log out if the refresh token has also expired.
       await logout();
     }
   }
