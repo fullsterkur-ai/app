@@ -4,6 +4,7 @@ import 'package:app/presentation/screens/app/recovery.dart';
 import 'package:app/presentation/screens/app/training.dart';
 import 'package:app/presentation/shells/app/index.dart';
 import 'package:app/presentation/screens/training/screens/create_program_screen.dart';
+import 'package:app/presentation/screens/training/screens/generated_schedule_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -34,6 +35,17 @@ final ShellRoute appShellRoute = ShellRoute(
               path: 'create-program',
               name: 'create-program',
               builder: (context, state) => const CreateProgramScreen(),
+            ),
+            GoRoute(
+              path: 'generated-schedule',
+              name: 'generated-schedule',
+              builder: (context, state) {
+                final extra = state.extra as Map<String, dynamic>;
+
+                return GeneratedScheduleScreen(
+                  schedule: Map<String, dynamic>.from(extra['schedule']),
+                );
+              },
             ),
           ],
         ),
