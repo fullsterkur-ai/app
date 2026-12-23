@@ -8,6 +8,9 @@ import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:app/services/periodization.service.dart';
 import 'package:flutter/widgets.dart';
+import 'package:app/presentation/widgets/select.dart';
+import 'package:app/services/user.service.dart';
+import 'package:app/models/user.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 
@@ -20,6 +23,7 @@ class ExploreProgramsScreen extends StatefulWidget {
 
 class _ExploreProgramsScreenState extends State<ExploreProgramsScreen> {
   String _selectedGoal = 'All';
+  User? _currentUser;
 
   final TextEditingController _searchController = TextEditingController();
 
@@ -52,14 +56,17 @@ class _ExploreProgramsScreenState extends State<ExploreProgramsScreen> {
     });
 
     try {
-      final programs = await _periodizationService.getPrograms();
+      
+       final currentUser = await fetchMe();
+       final programs = await _periodizationService.getPrograms();
 
-      if (!mounted) return;
+        if (!mounted) return;
 
-      setState(() {
-        _programs = programs;
-        _isLoading = false;
-      });
+        setState(() {
+          _currentUser = currentUser;
+          _programs = programs;
+          _isLoading = false;
+        });
     } catch (error) {
       if (!mounted) return;
 
@@ -69,6 +76,298 @@ class _ExploreProgramsScreenState extends State<ExploreProgramsScreen> {
       });
     }
   }
+
+bool _canManageProgram(Map<String, dynamic> program) {
+  return program['canManage'] == true;
+}
+
+bool get _canCreateProgram {
+  if (_currentUser == null) return false;
+
+  return _currentUser!.roles.contains('coach') ||
+      _currentUser!.roles.contains('admin');
+} 
+
+  Future<void> _editProgram(Map<String, dynamic> program) async {
+  final nameController = TextEditingController(
+    text: program['name']?.toString() ?? '',
+  );
+  final descriptionController = TextEditingController(
+    text: program['description']?.toString() ?? '',
+  );
+  final durationController = TextEditingController(
+    text: program['durationWeeks']?.toString() ?? '',
+  );
+  final daysController = TextEditingController(
+    text: program['daysPerWeek']?.toString() ?? '',
+  );
+  final equipmentController = TextEditingController(
+    text: program['equipment']?.toString() ?? '',
+  );
+
+  String goal = program['goal'];
+  String level = program['level'];
+
+  try {
+    final shouldSave = await showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Edit program',
+      barrierColor: const Color(0x99000000),
+      pageBuilder: (dialogContext, _, _) {
+        return Center(
+          child: Container(
+            width: 450,
+            constraints: const BoxConstraints(maxHeight: 650),
+            decoration: BoxDecoration(
+              color: AppColor.background,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            padding: const EdgeInsets.all(20),
+            child: StatefulBuilder(
+            builder: (context, setDialogState) {
+              return SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SecondaryHeading(
+                          text: 'Edit program',
+                        ),
+                        const SizedBox(height: 20),
+
+                        TextInput(
+                          inputProperties: InputProperties(
+                            label: 'Program name',
+                            controller: nameController,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        AppSelectField(
+                          label: 'Goal',
+                          value: goal,
+                          options: const [
+                            'Strength',
+                            'Bodybuilding',
+                            'Endurance',
+                            'Fat loss',
+                          ],
+                          onChanged: (value) {
+                            setDialogState(() => goal = value);
+                          },
+                        ),
+                        const SizedBox(height: 14),
+
+                        AppSelectField(
+                          label: 'Level',
+                          value: level,
+                          options: const [
+                            'Beginner',
+                            'Intermediate',
+                            'Advanced',
+                          ],
+                          onChanged: (value) {
+                            setDialogState(() => level = value);
+                          },
+                        ),
+                        const SizedBox(height: 14),
+
+                        TextInput(
+                          inputProperties: InputProperties(
+                            label: 'Duration (weeks)',
+                            controller: durationController,
+                          ),
+                          inputFormatters: [
+                            Input.digitsOnlyTextInputFormatter,
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        TextInput(
+                          inputProperties: InputProperties(
+                            label: 'Training days per week',
+                            controller: daysController,
+                          ),
+                          inputFormatters: [
+                            Input.digitsOnlyTextInputFormatter,
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        TextInput(
+                          inputProperties: InputProperties(
+                            label: 'Equipment',
+                            controller: equipmentController,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        TextInput(
+                          inputProperties: InputProperties(
+                            label: 'Description',
+                            controller: descriptionController,
+                          ),
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        Button(
+                          text: 'Save changes',
+                          onTap: () {
+                            final duration =
+                                int.tryParse(durationController.text);
+                            final days =
+                                int.tryParse(daysController.text);
+
+                            if (nameController.text.trim().isEmpty ||
+                                descriptionController.text.trim().isEmpty ||
+                                equipmentController.text.trim().isEmpty ||
+                                duration == null ||
+                                duration < 1 ||
+                                days == null ||
+                                days < 1 ||
+                                days > 7) {
+                              showNotification(
+                                context,
+                                title: 'Please enter valid program details.',
+                              );
+                              return;
+                            }
+
+                            Navigator.pop(dialogContext, true);
+                          },
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        Button(
+                          text: 'Cancel',
+                          variant: ButtonVariant.secondary,
+                          onTap: () {
+                            Navigator.pop(dialogContext, false);
+                          },
+                        ),
+                      ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+
+    if (shouldSave != true || !mounted) return;
+
+    await _periodizationService.updateProgram(
+      program['_id'].toString(),
+      {
+        'name': nameController.text.trim(),
+        'goal': goal,
+        'level': level,
+        'durationWeeks': int.parse(durationController.text),
+        'daysPerWeek': int.parse(daysController.text),
+        'description': descriptionController.text.trim(),
+        'equipment': equipmentController.text.trim(),
+      },
+    );
+
+    if (!mounted) return;
+
+    await _loadPrograms();
+
+    if (!mounted) return;
+
+    showNotification(
+      context,
+      title: 'Program updated successfully.',
+    );
+  } catch (error) {
+    if (!mounted) return;
+
+    showNotification(
+      context,
+      title: 'Unable to update program: $error',
+    );
+  } finally {
+    nameController.dispose();
+    descriptionController.dispose();
+    durationController.dispose();
+    daysController.dispose();
+    equipmentController.dispose();
+  }
+}
+
+Future<void> _deleteProgram(Map<String, dynamic> program) async {
+  final confirmed = await showGeneralDialog<bool>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Delete program',
+    barrierColor: const Color(0x99000000),
+    pageBuilder: (dialogContext, _, _) {
+      return Center(
+        child: AppContainer(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SecondaryHeading(text: 'Delete program?'),
+                const SizedBox(height: 12),
+                Text(
+                  'Are you sure you want to delete "${program['name']}"? '
+                  'This program will no longer appear in the catalogue.',
+                  style: TextStyle(
+                    color: AppColor.fonts.secondary,
+                    fontSize: AppFont.normal,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Button(
+                  text: 'Delete',
+                  onTap: () => Navigator.pop(dialogContext, true),
+                ),
+                const SizedBox(height: 8),
+                Button(
+                  text: 'Cancel',
+                  variant: ButtonVariant.secondary,
+                  onTap: () => Navigator.pop(dialogContext, false),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  if (confirmed != true || !mounted) return;
+
+  try {
+    await _periodizationService.deleteProgram(
+      program['_id'].toString(),
+    );
+
+    if (!mounted) return;
+
+    await _loadPrograms();
+
+    if (!mounted) return;
+
+    showNotification(
+      context,
+      title: 'Program deleted successfully.',
+    );
+  } catch (error) {
+    if (!mounted) return;
+
+    showNotification(
+      context,
+      title: 'Unable to delete program: $error',
+    );
+  }
+}
 
   void _onSearchChanged() {
     setState(() {});
@@ -161,6 +460,35 @@ class _ExploreProgramsScreenState extends State<ExploreProgramsScreen> {
                       fontSize: AppFont.normal,
                     ),
                   ),
+
+                  if (_canManageProgram(program)) ...[
+                  const SizedBox(height: 20),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Button(
+                          text: 'Edit',
+                          onTap: () {
+                            Navigator.pop(dialogContext);
+                            _editProgram(program);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Button(
+                          text: 'Delete',
+                          variant: ButtonVariant.secondary,
+                          onTap: () {
+                            Navigator.pop(dialogContext);
+                            _deleteProgram(program);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
 
                   const SizedBox(height: 20),
 
@@ -370,7 +698,13 @@ class _ExploreProgramsScreenState extends State<ExploreProgramsScreen> {
 
           const SizedBox(height: 20),
 
-          Button(text: 'Add Program', onTap: _addProgram),
+          if (_canCreateProgram) ...[
+            Button(
+              text: 'Add Program',
+              onTap: _addProgram,
+            ),
+            const SizedBox(height: 20),
+          ],
 
           const SizedBox(height: 20),
 
