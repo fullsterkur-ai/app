@@ -56,17 +56,16 @@ class _ExploreProgramsScreenState extends State<ExploreProgramsScreen> {
     });
 
     try {
-      
-       final currentUser = await fetchMe();
-       final programs = await _periodizationService.getPrograms();
+      final currentUser = await fetchMe();
+      final programs = await _periodizationService.getPrograms();
 
-        if (!mounted) return;
+      if (!mounted) return;
 
-        setState(() {
-          _currentUser = currentUser;
-          _programs = programs;
-          _isLoading = false;
-        });
+      setState(() {
+        _currentUser = currentUser;
+        _programs = programs;
+        _isLoading = false;
+      });
     } catch (error) {
       if (!mounted) return;
 
@@ -77,62 +76,60 @@ class _ExploreProgramsScreenState extends State<ExploreProgramsScreen> {
     }
   }
 
-bool _canManageProgram(Map<String, dynamic> program) {
-  return program['canManage'] == true;
-}
+  bool _canManageProgram(Map<String, dynamic> program) {
+    return program['canManage'] == true;
+  }
 
-bool get _canCreateProgram {
-  if (_currentUser == null) return false;
+  bool get _canCreateProgram {
+    if (_currentUser == null) return false;
 
-  return _currentUser!.roles.contains('coach') ||
-      _currentUser!.roles.contains('admin');
-} 
+    return _currentUser!.roles.contains('coach') ||
+        _currentUser!.roles.contains('admin');
+  }
 
   Future<void> _editProgram(Map<String, dynamic> program) async {
-  final nameController = TextEditingController(
-    text: program['name']?.toString() ?? '',
-  );
-  final descriptionController = TextEditingController(
-    text: program['description']?.toString() ?? '',
-  );
-  final durationController = TextEditingController(
-    text: program['durationWeeks']?.toString() ?? '',
-  );
-  final daysController = TextEditingController(
-    text: program['daysPerWeek']?.toString() ?? '',
-  );
-  final equipmentController = TextEditingController(
-    text: program['equipment']?.toString() ?? '',
-  );
+    final nameController = TextEditingController(
+      text: program['name']?.toString() ?? '',
+    );
+    final descriptionController = TextEditingController(
+      text: program['description']?.toString() ?? '',
+    );
+    final durationController = TextEditingController(
+      text: program['durationWeeks']?.toString() ?? '',
+    );
+    final daysController = TextEditingController(
+      text: program['daysPerWeek']?.toString() ?? '',
+    );
+    final equipmentController = TextEditingController(
+      text: program['equipment']?.toString() ?? '',
+    );
 
-  String goal = program['goal'];
-  String level = program['level'];
+    String goal = program['goal'];
+    String level = program['level'];
 
-  try {
-    final shouldSave = await showGeneralDialog<bool>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Edit program',
-      barrierColor: const Color(0x99000000),
-      pageBuilder: (dialogContext, _, _) {
-        return Center(
-          child: Container(
-            width: 450,
-            constraints: const BoxConstraints(maxHeight: 650),
-            decoration: BoxDecoration(
-              color: AppColor.background,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            padding: const EdgeInsets.all(20),
-            child: StatefulBuilder(
-            builder: (context, setDialogState) {
-              return SingleChildScrollView(
+    try {
+      final shouldSave = await showGeneralDialog<bool>(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: 'Edit program',
+        barrierColor: const Color(0x99000000),
+        pageBuilder: (dialogContext, _, _) {
+          return Center(
+            child: Container(
+              width: 450,
+              constraints: const BoxConstraints(maxHeight: 650),
+              decoration: BoxDecoration(
+                color: AppColor.background,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              padding: const EdgeInsets.all(20),
+              child: StatefulBuilder(
+                builder: (context, setDialogState) {
+                  return SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SecondaryHeading(
-                          text: 'Edit program',
-                        ),
+                        SecondaryHeading(text: 'Edit program'),
                         const SizedBox(height: 20),
 
                         TextInput(
@@ -177,9 +174,7 @@ bool get _canCreateProgram {
                             label: 'Duration (weeks)',
                             controller: durationController,
                           ),
-                          inputFormatters: [
-                            Input.digitsOnlyTextInputFormatter,
-                          ],
+                          inputFormatters: [Input.digitsOnlyTextInputFormatter],
                         ),
                         const SizedBox(height: 14),
 
@@ -188,9 +183,7 @@ bool get _canCreateProgram {
                             label: 'Training days per week',
                             controller: daysController,
                           ),
-                          inputFormatters: [
-                            Input.digitsOnlyTextInputFormatter,
-                          ],
+                          inputFormatters: [Input.digitsOnlyTextInputFormatter],
                         ),
                         const SizedBox(height: 14),
 
@@ -214,10 +207,10 @@ bool get _canCreateProgram {
                         Button(
                           text: 'Save changes',
                           onTap: () {
-                            final duration =
-                                int.tryParse(durationController.text);
-                            final days =
-                                int.tryParse(daysController.text);
+                            final duration = int.tryParse(
+                              durationController.text,
+                            );
+                            final days = int.tryParse(daysController.text);
 
                             if (nameController.text.trim().isEmpty ||
                                 descriptionController.text.trim().isEmpty ||
@@ -248,20 +241,18 @@ bool get _canCreateProgram {
                           },
                         ),
                       ],
-                  ),
-                );
-              },
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-        );
-      },
-    );
+          );
+        },
+      );
 
-    if (shouldSave != true || !mounted) return;
+      if (shouldSave != true || !mounted) return;
 
-    await _periodizationService.updateProgram(
-      program['_id'].toString(),
-      {
+      await _periodizationService.updateProgram(program['_id'].toString(), {
         'name': nameController.text.trim(),
         'goal': goal,
         'level': level,
@@ -269,105 +260,90 @@ bool get _canCreateProgram {
         'daysPerWeek': int.parse(daysController.text),
         'description': descriptionController.text.trim(),
         'equipment': equipmentController.text.trim(),
+      });
+
+      if (!mounted) return;
+
+      await _loadPrograms();
+
+      if (!mounted) return;
+
+      showNotification(context, title: 'Program updated successfully.');
+    } catch (error) {
+      if (!mounted) return;
+
+      showNotification(context, title: 'Unable to update program: $error');
+    } finally {
+      nameController.dispose();
+      descriptionController.dispose();
+      durationController.dispose();
+      daysController.dispose();
+      equipmentController.dispose();
+    }
+  }
+
+  Future<void> _deleteProgram(Map<String, dynamic> program) async {
+    final confirmed = await showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Delete program',
+      barrierColor: const Color(0x99000000),
+      pageBuilder: (dialogContext, _, _) {
+        return Center(
+          child: AppContainer(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SecondaryHeading(text: 'Delete program?'),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Are you sure you want to delete "${program['name']}"? '
+                    'This program will no longer appear in the catalogue.',
+                    style: TextStyle(
+                      color: AppColor.fonts.secondary,
+                      fontSize: AppFont.normal,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Button(
+                    text: 'Delete',
+                    onTap: () => Navigator.pop(dialogContext, true),
+                  ),
+                  const SizedBox(height: 8),
+                  Button(
+                    text: 'Cancel',
+                    variant: ButtonVariant.secondary,
+                    onTap: () => Navigator.pop(dialogContext, false),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
       },
     );
 
-    if (!mounted) return;
+    if (confirmed != true || !mounted) return;
 
-    await _loadPrograms();
+    try {
+      await _periodizationService.deleteProgram(program['_id'].toString());
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    showNotification(
-      context,
-      title: 'Program updated successfully.',
-    );
-  } catch (error) {
-    if (!mounted) return;
+      await _loadPrograms();
 
-    showNotification(
-      context,
-      title: 'Unable to update program: $error',
-    );
-  } finally {
-    nameController.dispose();
-    descriptionController.dispose();
-    durationController.dispose();
-    daysController.dispose();
-    equipmentController.dispose();
+      if (!mounted) return;
+
+      showNotification(context, title: 'Program deleted successfully.');
+    } catch (error) {
+      if (!mounted) return;
+
+      showNotification(context, title: 'Unable to delete program: $error');
+    }
   }
-}
-
-Future<void> _deleteProgram(Map<String, dynamic> program) async {
-  final confirmed = await showGeneralDialog<bool>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: 'Delete program',
-    barrierColor: const Color(0x99000000),
-    pageBuilder: (dialogContext, _, _) {
-      return Center(
-        child: AppContainer(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SecondaryHeading(text: 'Delete program?'),
-                const SizedBox(height: 12),
-                Text(
-                  'Are you sure you want to delete "${program['name']}"? '
-                  'This program will no longer appear in the catalogue.',
-                  style: TextStyle(
-                    color: AppColor.fonts.secondary,
-                    fontSize: AppFont.normal,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Button(
-                  text: 'Delete',
-                  onTap: () => Navigator.pop(dialogContext, true),
-                ),
-                const SizedBox(height: 8),
-                Button(
-                  text: 'Cancel',
-                  variant: ButtonVariant.secondary,
-                  onTap: () => Navigator.pop(dialogContext, false),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    },
-  );
-
-  if (confirmed != true || !mounted) return;
-
-  try {
-    await _periodizationService.deleteProgram(
-      program['_id'].toString(),
-    );
-
-    if (!mounted) return;
-
-    await _loadPrograms();
-
-    if (!mounted) return;
-
-    showNotification(
-      context,
-      title: 'Program deleted successfully.',
-    );
-  } catch (error) {
-    if (!mounted) return;
-
-    showNotification(
-      context,
-      title: 'Unable to delete program: $error',
-    );
-  }
-}
 
   void _onSearchChanged() {
     setState(() {});
@@ -462,33 +438,33 @@ Future<void> _deleteProgram(Map<String, dynamic> program) async {
                   ),
 
                   if (_canManageProgram(program)) ...[
-                  const SizedBox(height: 20),
+                    const SizedBox(height: 20),
 
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Button(
-                          text: 'Edit',
-                          onTap: () {
-                            Navigator.pop(dialogContext);
-                            _editProgram(program);
-                          },
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Button(
+                            text: 'Edit',
+                            onTap: () {
+                              Navigator.pop(dialogContext);
+                              _editProgram(program);
+                            },
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Button(
-                          text: 'Delete',
-                          variant: ButtonVariant.secondary,
-                          onTap: () {
-                            Navigator.pop(dialogContext);
-                            _deleteProgram(program);
-                          },
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Button(
+                            text: 'Delete',
+                            variant: ButtonVariant.secondary,
+                            onTap: () {
+                              Navigator.pop(dialogContext);
+                              _deleteProgram(program);
+                            },
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
 
                   const SizedBox(height: 20),
 
@@ -699,10 +675,7 @@ Future<void> _deleteProgram(Map<String, dynamic> program) async {
           const SizedBox(height: 20),
 
           if (_canCreateProgram) ...[
-            Button(
-              text: 'Add Program',
-              onTap: _addProgram,
-            ),
+            Button(text: 'Add Program', onTap: _addProgram),
             const SizedBox(height: 20),
           ],
 
