@@ -1,0 +1,110 @@
+import 'package:app/core/constants/theme/colors.dart';
+import 'package:app/presentation/screens/app/training/widgets/week_builder_scratch.dart';
+import 'package:app/presentation/widgets/clickable.dart';
+import 'package:app/presentation/widgets/inputs/base.dart';
+import 'package:app/presentation/widgets/inputs/text_input.dart';
+import 'package:app/presentation/widgets/pill.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
+
+class CreateProgramScratchScreen extends StatefulWidget {
+  const CreateProgramScratchScreen({super.key});
+
+  @override
+  State<StatefulWidget> createState() => _CreateProgramScratchScreenState();
+}
+
+class _CreateProgramScratchScreenState
+    extends State<CreateProgramScratchScreen> {
+  final _programNameController = TextEditingController(text: 'My program');
+  final List<List<WorkoutDay>> _program = [
+    [WorkoutDay()],
+  ];
+  int _selectedWeek = 0;
+
+  void _addWeek() {
+    setState(() {
+      _program.add([WorkoutDay()]);
+      _selectedWeek = _program.length - 1;
+    });
+  }
+
+  void _deleteWeek() {
+    if (_program.length <= 1) return;
+
+    setState(() {
+      _program.removeAt(_selectedWeek);
+      if (_selectedWeek > 0) _selectedWeek--;
+    });
+  }
+
+  void _saveProgram() {
+    print(_program);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsetsGeometry.fromLTRB(20, 20, 20, 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          Row(
+            spacing: 14,
+            children: [
+              Expanded(
+                child: TextInput(
+                  inputProperties: InputProperties(
+                    controller: _programNameController,
+                  ),
+                ),
+              ),
+
+              Clickable(
+                onTap: _saveProgram,
+                child: const Icon(LucideIcons.save, color: AppColor.primary),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: 14,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      for (int i = 0; i < _program.length; i++)
+                        Clickable(
+                          onTap: () => setState(() => _selectedWeek = i),
+                          child: Pill(
+                            active: _selectedWeek == i,
+                            child: Text('Week ${i + 1}'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Clickable(
+                onTap: _addWeek,
+                child: Icon(
+                  LucideIcons.list_plus,
+                  color: AppColor.fonts.secondary,
+                ),
+              ),
+            ],
+          ),
+          WeekBuilderScratch(
+            program: _program,
+            currentWeek: _selectedWeek,
+            onDelete: _deleteWeek,
+          ),
+        ],
+      ),
+    );
+  }
+}
