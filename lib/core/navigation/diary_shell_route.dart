@@ -1,0 +1,30 @@
+import 'package:app/presentation/screens/diary/sleep.dart';
+import 'package:app/presentation/shells/diary/index.dart';
+import 'package:app/presentation/shells/titled_screen/index.dart';
+import 'package:go_router/go_router.dart';
+
+/// Groups every route that needs the athlete diary under a single [DiaryHost],
+/// the same way [appShellRoute] groups the tab screens under `AppShell`.
+///
+/// Wrapping once here means each diary feature route just provides its own
+/// screen (and title) — no route repeats the `DiaryHost` wiring — and the diary
+/// is loaded once for the whole section instead of per route. Because only
+/// these routes sit under it, the rest of the app is untouched by diary
+/// loading and stays usable offline.
+final ShellRoute diaryShellRoute = ShellRoute(
+  builder: (context, state, child) => DiaryHost(child: child),
+  routes: [
+    GoRoute(
+      path: '/app/sleep',
+      builder: (context, state) =>
+          const TitledScreenShell(title: 'Sleep', child: SleepScreen()),
+    ),
+    GoRoute(
+      path: '/app/sleep-history',
+      builder: (context, state) => const TitledScreenShell(
+        title: 'Sleep History',
+        child: SleepScreen(history: true),
+      ),
+    ),
+  ],
+);
