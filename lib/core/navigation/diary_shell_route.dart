@@ -1,3 +1,4 @@
+import 'package:app/presentation/screens/diary/environment.dart';
 import 'package:app/presentation/screens/diary/food_preferences.dart';
 import 'package:app/presentation/screens/diary/hydration.dart';
 import 'package:app/presentation/screens/diary/nutrition.dart';
@@ -76,6 +77,13 @@ final ShellRoute diaryShellRoute = ShellRoute(
       path: '/app/notifications',
       builder: (context, state) =>
           const TitledScreenShell(title: 'Reminders', child: Reminders()),
+    ),
+    GoRoute(
+      path: '/app/environment',
+      builder: (context, state) => const TitledScreenShell(
+        title: 'Environment',
+        child: EnvironmentScreen(),
+      ),
     ),
   ],
 );

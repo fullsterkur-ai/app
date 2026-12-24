@@ -13,7 +13,19 @@ double? _moodScale(String? value) => switch (value) {
 
 Map<String, dynamic> guidancePayload(AthleteDiary diary) {
   final now = DateTime.now();
+  // Prefer the most recent reading logged on the Environment screen — it
+  // distinguishes measured-indoor conditions from an outdoor-weather estimate.
+  // Fall back to the gym preference when no conditions have been logged yet.
+  // Only today's conditions describe today's session. Without a cutoff, one
+  // outdoor reading would keep reporting that weather for every session after
+  // it, however long ago it was taken.
+  final envReadings = [...diary.entries('environment')]
+    ..sort((a, b) => entryTime(b).compareTo(entryTime(a)));
+  final envReading = envReadings
+      .where((e) => now.difference(entryTime(e)).inHours < 24)
+      .firstOrNull;
   final environment =
+      (envReading?['environmentType'] as String?) ??
       {
         'Indoor AC': 'INDOOR_AC',
         'Indoor non-AC': 'INDOOR_NON_AC',
@@ -21,6 +33,17 @@ Map<String, dynamic> guidancePayload(AthleteDiary diary) {
         'Outdoor': 'OUTDOOR',
       }[diary.data['gym']] ??
       'INDOOR_NON_AC';
+  final envTemp =
+      (envReading?['temperatureC'] as num?) ??
+      (environment == 'INDOOR_AC'
+          ? diary.data['gymTemperature'] as num?
+          : null);
+  final envHumidity = envReading?['humidityPct'] as num?;
+  final envSource =
+      (envReading?['dataSource'] as String?) ??
+      ((environment == 'INDOOR_AC' && diary.data['gymTemperature'] != null)
+          ? 'MANUAL'
+          : null);
   final nights = [...diary.entries('sleep')]
     ..sort((a, b) => entryTime(b).compareTo(entryTime(a)));
   final night = nights
@@ -63,10 +86,9 @@ Map<String, dynamic> guidancePayload(AthleteDiary diary) {
             'scheduled': r['responseScheduled'],
           },
     ],
-    if (environment == 'INDOOR_AC' && diary.data['gymTemperature'] != null)
-      'temperature_c': diary.data['gymTemperature'],
-    if (environment == 'INDOOR_AC' && diary.data['gymTemperature'] != null)
-      'environmental_data_source': 'MANUAL',
+    if (envTemp != null) 'temperature_c': envTemp,
+    if (envHumidity != null) 'humidity_pct': envHumidity,
+    if (envSource != null) 'environmental_data_source': envSource,
     'dietary_preferences': diary.data['diet'],
     'allergies': diary.data['allergies'],
     'disliked_foods': diary.data['dislikes'],
