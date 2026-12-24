@@ -195,7 +195,6 @@ class _CreateProgramScreenState extends State<CreateProgramScreen> {
 
   Future<void> _generateProgram() async {
     final settings = {
-      'athlete_id': 'demo-athlete',
       'goal': _goal.toLowerCase(),
       'experience': _level.toLowerCase(),
       'equipment': _equipment,
@@ -214,7 +213,6 @@ class _CreateProgramScreenState extends State<CreateProgramScreen> {
       'target_load_unit': null,
       'performance_unit': null,
 
-      // Demo defaults.
       'starting_loads_kg': <String, double>{},
       'fatigue': 3,
       'performance_declining': false,

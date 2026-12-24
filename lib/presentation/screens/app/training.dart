@@ -7,10 +7,55 @@ import 'package:flutter/widgets.dart';
 import 'package:app/utils/notifications.dart';
 import 'package:toastification/toastification.dart';
 import 'package:go_router/go_router.dart';
+import 'package:app/services/periodization.service.dart';
 
-class TrainingScreen extends StatelessWidget {
+class TrainingScreen extends StatefulWidget {
   const TrainingScreen({super.key, this.schedule});
   final Map<String, dynamic>? schedule;
+
+  @override
+  State<TrainingScreen> createState() => _TrainingScreenState();
+}
+
+class _TrainingScreenState extends State<TrainingScreen> {
+  final PeriodizationService _periodizationService = PeriodizationService();
+
+  Map<String, dynamic>? _activeData;
+
+  bool _isLoading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadActiveProgram();
+  }
+
+  Future<void> _loadActiveProgram() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final result = await _periodizationService.getActiveProgram();
+
+      if (!mounted) return;
+
+      setState(() {
+        _activeData = result;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _activeData = null;
+        _error = error.toString();
+        _isLoading = false;
+      });
+    }
+  }
 
   void _showComingSoon(BuildContext context, String feature) {
     showNotification(
@@ -75,52 +120,127 @@ class TrainingScreen extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final weeks = _mapList(schedule?['weeks']);
-    final firstWeek = weeks.isNotEmpty ? weeks.first : null;
-    final sessions = _mapList(firstWeek?['sessions']);
-    final todaySession = sessions.isNotEmpty ? sessions.first : null;
-    final weekNumber = firstWeek?['week'] ?? 1;
-    final dayNumber = todaySession?['day'] ?? 1;
+  Widget _buildActiveProgram() {
+    if (_isLoading) {
+      return AppContainer(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: Center(child: Text('Loading programmes...')),
+        ),
+      );
+    }
 
-    return ColoredBox(
-      color: AppColor.background,
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          SecondaryHeading(text: "Today's Training"),
-          const SizedBox(height: 20),
-
-          if (todaySession == null) ...[
-            const AppContainer(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'You do not have an active training programme yet.',
+    if (_activeData == null) {
+      return AppContainer(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _error != null
+                    ? 'Unable to load programme'
+                    : 'No active programme',
+                style: TextStyle(
+                  color: AppColor.fonts.primary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: AppFont.normal,
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-          ] else ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                SecondaryHeading(text: 'Training Session'),
-                Text(
-                  'Week $weekNumber • Day $dayNumber',
-                  style: TextStyle(
-                    color: AppColor.fonts.secondary,
-                    fontSize: AppFont.normal,
-                  ),
+              const SizedBox(height: 8),
+              Text(
+                _error != null
+                    ? 'Something went wrong while loading your active programme. Please try again.'
+                    : 'Choose a programme from My Programmes to start training.',
+                style: TextStyle(
+                  color: AppColor.fonts.secondary,
+                  fontSize: AppFont.normal,
                 ),
-              ],
+              ),
+              const SizedBox(height: 14),
+              Button(
+                text: _error != null ? 'Retry' : 'My Programmes',
+                onTap: () {
+                  if (_error != null) {
+                    _loadActiveProgram();
+                  } else {
+                    context.pushNamed('my-programmes');
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final program = Map<String, dynamic>.from(_activeData!['program']);
+
+    final session = _activeData!['next_session'];
+
+    final weekNumber = _activeData!['current_week'] ?? 1;
+
+    if (session == null) {
+      return AppContainer(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                program['name'] ?? 'Active programme',
+                style: TextStyle(
+                  color: AppColor.fonts.primary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: AppFont.normal,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'You have completed all scheduled sessions in this programme.',
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final currentSession = Map<String, dynamic>.from(session as Map);
+
+    final dayNumber = currentSession['day'] ?? 1;
+
+    final plan = Map<String, dynamic>.from(program['plan'] as Map);
+
+    return AppContainer(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              program['name'] ?? 'Active programme',
+              style: TextStyle(
+                color: AppColor.fonts.primary,
+                fontWeight: FontWeight.bold,
+                fontSize: AppFont.normal,
+              ),
             ),
 
-            const SizedBox(height: 12),
-            AppContainer(child: _TodayWorkoutPreview(session: todaySession)),
+            const SizedBox(height: 6),
+
+            Text(
+              'Week $weekNumber • Day $dayNumber',
+              style: TextStyle(
+                color: AppColor.fonts.secondary,
+                fontSize: AppFont.normal,
+              ),
+            ),
 
             const SizedBox(height: 14),
+
+            _TodayWorkoutPreview(session: currentSession),
+
+            const SizedBox(height: 16),
 
             Button(
               text: 'Start training',
@@ -129,15 +249,52 @@ class TrainingScreen extends StatelessWidget {
                 context.pushNamed(
                   'workout-execution',
                   extra: {
-                    'schedule': schedule,
-                    'session': todaySession,
+                    'schedule': plan,
+                    'session': currentSession,
                     'week_number': weekNumber,
                     'day_number': dayNumber,
+                    'session_key': _activeData!['next_session_key'],
                   },
                 );
               },
             ),
+
+            const SizedBox(height: 8),
+
+            Button(
+              text: 'View My Programmes',
+              variant: ButtonVariant.secondary,
+              onTap: () async {
+                await context.pushNamed('my-programmes');
+
+                if (mounted) {
+                  _loadActiveProgram();
+                }
+              },
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // final weeks = _mapList(widget.schedule?['weeks']);
+    // final firstWeek = weeks.isNotEmpty ? weeks.first : null;
+    //final sessions = _mapList(firstWeek?['sessions']);
+    // final todaySession = sessions.isNotEmpty ? sessions.first : null;
+    // final weekNumber = firstWeek?['week'] ?? 1;
+    // final dayNumber = todaySession?['day'] ?? 1;
+
+    return ColoredBox(
+      color: AppColor.background,
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          SecondaryHeading(text: 'Active Programme'),
+          const SizedBox(height: 12),
+          _buildActiveProgram(),
 
           const SizedBox(height: 26),
 

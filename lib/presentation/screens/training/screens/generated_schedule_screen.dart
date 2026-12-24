@@ -4,6 +4,8 @@ import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:app/services/periodization.service.dart';
+import 'package:app/utils/notifications.dart';
 import 'package:go_router/go_router.dart';
 
 class GeneratedScheduleScreen extends StatefulWidget {
@@ -19,6 +21,10 @@ class GeneratedScheduleScreen extends StatefulWidget {
 class _GeneratedScheduleScreenState extends State<GeneratedScheduleScreen> {
   int _selectedWeekIndex = 0;
   int _selectedDayIndex = 0;
+
+  final PeriodizationService _periodizationService = PeriodizationService();
+
+  bool _isAccepting = false;
 
   List<Map<String, dynamic>> get _weeks {
     final rawWeeks = widget.schedule['weeks'];
@@ -62,6 +68,55 @@ class _GeneratedScheduleScreenState extends State<GeneratedScheduleScreen> {
     }
 
     return {};
+  }
+
+  Future<void> _acceptProgramme() async {
+    if (_isAccepting) return;
+
+    if (_weeks.isEmpty) {
+      showNotification(
+        context,
+        title: 'This programme does not contain any training weeks.',
+      );
+      return;
+    }
+
+    setState(() {
+      _isAccepting = true;
+    });
+
+    try {
+      final result = await _periodizationService.acceptPlan(
+        plan: widget.schedule,
+      );
+
+      if (!mounted) return;
+
+      showNotification(
+        context,
+        title:
+            result['message']?.toString() ??
+            'Programme accepted and saved successfully.',
+      );
+
+      context.goNamed(
+        'training',
+        extra: {...widget.schedule, 'program_id': result['program_id']},
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _isAccepting = false;
+      });
+
+      debugPrint('Accept programme error: $error');
+
+      showNotification(
+        context,
+        title: 'Could not save the programme. Please try again.',
+      );
+    }
   }
 
   @override
@@ -141,11 +196,9 @@ class _GeneratedScheduleScreenState extends State<GeneratedScheduleScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: Button(
-                  text: 'Accept Programme',
+                  text: _isAccepting ? 'Saving...' : 'Accept Programme',
                   variant: ButtonVariant.primary,
-                  onTap: () {
-                    context.goNamed('training', extra: widget.schedule);
-                  },
+                  onTap: _isAccepting ? () {} : _acceptProgramme,
                 ),
               ),
             ],
@@ -174,6 +227,8 @@ class _GeneratedScheduleScreenState extends State<GeneratedScheduleScreen> {
   }
 
   Widget _buildProgrammeSummary() {
+    final athlete = widget.schedule['athlete'];
+    final goal = athlete is Map ? athlete['goal'] : null;
     final totalWeeks = _programme['total_weeks'] ?? _weeks.length;
 
     final completedWeeks = _programme['completed_weeks'];
@@ -215,7 +270,7 @@ class _GeneratedScheduleScreenState extends State<GeneratedScheduleScreen> {
           const SizedBox(height: 16),
 
           Text(
-            'Athlete: ${widget.schedule['athlete']?['athlete_id'] ?? 'Demo athlete'}',
+            'Training goal: ${goal ?? 'Not specified'}',
             style: TextStyle(
               color: AppColor.fonts.secondary,
               fontSize: AppFont.normal,

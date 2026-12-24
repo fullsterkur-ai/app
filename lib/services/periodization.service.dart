@@ -73,17 +73,89 @@ class PeriodizationService {
 
   // Complete a training week.
   Future<Map<String, dynamic>> completeWeek(
-    String athleteId,
     int weekNumber, {
     bool closeAsIncomplete = false,
   }) async {
     final response = await _api.post(
       '$_basePath/complete-week',
       body: {
-        'athlete_id': athleteId,
         'week_number': weekNumber,
         'close_as_incomplete': closeAsIncomplete,
       },
+    );
+
+    return _handleResponse(response);
+  }
+
+  // Accept and save a selected training programme.
+  Future<Map<String, dynamic>> acceptPlan({
+    required Map<String, dynamic> plan,
+  }) async {
+    final response = await _api.post(
+      '$_basePath/accept-plan',
+      body: {'plan': plan},
+    );
+
+    return _handleResponse(response);
+  }
+
+  // Retrieve the user's saved programmes.
+  Future<List<Map<String, dynamic>>> getMyPrograms() async {
+    final response = await _api.get('$_basePath/my-programmes');
+
+    final data = _handleResponse(response);
+
+    return List<Map<String, dynamic>>.from(
+      (data['programmes'] as List).map(
+        (item) => Map<String, dynamic>.from(item as Map),
+      ),
+    );
+  }
+
+  // Save a programme to My Programmes.
+  Future<Map<String, dynamic>> saveMyProgram({
+    required String name,
+    required String source,
+    required Map<String, dynamic> plan,
+    String? sourceProgramId,
+  }) async {
+    final response = await _api.post(
+      '$_basePath/my-programmes/create',
+      body: {
+        'name': name,
+        'source': source,
+        'source_program_id': sourceProgramId,
+        'plan': plan,
+      },
+    );
+
+    final data = _handleResponse(response);
+
+    return Map<String, dynamic>.from(data['programme'] as Map);
+  }
+
+  // Activate one of the user's saved programmes.
+  Future<void> activateMyProgram(String programId) async {
+    final response = await _api.put(
+      '$_basePath/active-programme/activate',
+      body: {'program_id': programId},
+    );
+
+    _handleResponse(response);
+  }
+
+  // Retrieve the active programme and its next session.
+  Future<Map<String, dynamic>> getActiveProgram() async {
+    final response = await _api.get('$_basePath/active-programme');
+
+    return _handleResponse(response);
+  }
+
+  // Mark the current session as completed.
+  Future<Map<String, dynamic>> completeActiveSession(String sessionKey) async {
+    final response = await _api.post(
+      '$_basePath/active-programme/complete-session',
+      body: {'session_key': sessionKey},
     );
 
     return _handleResponse(response);
