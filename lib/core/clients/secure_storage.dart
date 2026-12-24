@@ -23,9 +23,4 @@ class SecureStorage {
   Future<void> removeToken() async {
     await _storage.write(key: 'token', value: null);
   }
-
-  Future<String?> readDiary(String key) => _storage.read(key: key);
-
-  Future<void> writeDiary(String key, String value) =>
-      _storage.write(key: key, value: value);
 }

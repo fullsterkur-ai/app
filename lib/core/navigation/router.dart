@@ -1,6 +1,5 @@
 import 'package:app/core/clients/secure_storage.dart';
 import 'package:app/core/navigation/app_shell_route.dart';
-import 'package:app/core/navigation/diary_shell_route.dart';
 import 'package:app/presentation/screens/app/gallery/index.dart';
 import 'package:app/presentation/screens/app/gallery/view.dart';
 import 'package:app/presentation/screens/components/index.dart';
@@ -127,6 +126,5 @@ final GoRouter appRouter = GoRouter(
           const TitledScreenShell(title: 'View', child: GalleryViewScreen())),
     ),
     appShellRoute,
-    diaryShellRoute,
   ],
 );
