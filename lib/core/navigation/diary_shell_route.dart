@@ -1,5 +1,4 @@
 import 'package:app/presentation/screens/diary/food_preferences.dart';
-import 'package:app/presentation/screens/diary/nutrition_preferences.dart';
 import 'package:app/presentation/screens/diary/sleep.dart';
 import 'package:app/presentation/shells/diary/index.dart';
 import 'package:app/presentation/shells/titled_screen/index.dart';
@@ -33,13 +32,6 @@ final ShellRoute diaryShellRoute = ShellRoute(
       builder: (context, state) => const TitledScreenShell(
         title: 'Food Preferences',
         child: FoodPreferencesScreen(),
-      ),
-    ),
-    GoRoute(
-      path: '/app/nutrition-preferences',
-      builder: (context, state) => const TitledScreenShell(
-        title: 'Nutrition Preferences',
-        child: NutritionPreferencesScreen(),
       ),
     ),
   ],
