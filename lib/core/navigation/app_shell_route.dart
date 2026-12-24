@@ -7,6 +7,7 @@ import 'package:app/presentation/screens/training/screens/create_program_screen.
 import 'package:app/presentation/screens/training/screens/generated_schedule_screen.dart';
 import 'package:app/presentation/screens/training/screens/workout_execution_screen.dart';
 import 'package:app/presentation/screens/training/screens/my_programmes_screen.dart';
+import 'package:app/presentation/screens/training/screens/training_history_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -67,6 +68,11 @@ final ShellRoute appShellRoute = ShellRoute(
                   dayNumber: extra['day_number'] as int,
                 );
               },
+            ),
+            GoRoute(
+              path: 'history',
+              name: 'training-history',
+              builder: (context, state) => const TrainingHistoryScreen(),
             ),
           ],
         ),

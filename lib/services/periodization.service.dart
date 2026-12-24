@@ -160,4 +160,13 @@ class PeriodizationService {
 
     return _handleResponse(response);
   }
+
+  Future<List<Map<String, dynamic>>> getTrainingHistory() async {
+    final response = await _api.get('$_basePath/training-history');
+    final data = _handleResponse(response);
+
+    return (data['records'] as List)
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+  }
 }

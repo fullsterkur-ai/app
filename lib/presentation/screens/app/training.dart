@@ -335,10 +335,9 @@ class _TrainingScreenState extends State<TrainingScreen> {
           Button(
             text: 'Training history',
             variant: ButtonVariant.secondary,
-            /*onTap: () {
+            onTap: () {
               context.pushNamed('training-history');
-            },*/
-            onTap: () => _showComingSoon(context, 'training-history'),
+            },
           ),
         ],
       ),
