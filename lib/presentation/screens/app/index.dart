@@ -16,6 +16,10 @@ class HomeScreen extends StatelessWidget {
         children: [
           const Text('home'),
           Button(text: 'Sleep', onTap: () => context.push('/app/sleep')),
+          Button(
+            text: 'Hydration',
+            onTap: () => context.push('/app/hydration'),
+          ),
         ],
       ),
     );
