@@ -14,7 +14,6 @@ class HomeScreen extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 16,
         children: [
-          const Text('home'),
           Button(text: 'Sleep', onTap: () => context.push('/app/sleep')),
         ],
       ),
