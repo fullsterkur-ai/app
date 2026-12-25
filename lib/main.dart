@@ -3,6 +3,7 @@ import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/core/navigation/router.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:provider/provider.dart';
 
@@ -37,6 +38,7 @@ class App extends StatelessWidget {
               delegates: const [
                 DefaultWidgetsLocalizations.delegate,
                 DefaultCupertinoLocalizations.delegate,
+                DefaultMaterialLocalizations.delegate,
               ],
               child: child!,
             ),
