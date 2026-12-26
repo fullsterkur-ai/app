@@ -187,7 +187,7 @@ class _RemindersState extends State<Reminders> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: [
-          hint('Scheduled · ${stamp(c, entryTime(e))} · ${e['kind']}'),
+          hint('${e['kind']}, ${stamp(c, entryTime(e))}'),
           Text(
             e['text']?.toString() ?? '',
             style: const TextStyle(fontWeight: FontWeight.w700),
