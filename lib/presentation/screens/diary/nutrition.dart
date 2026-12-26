@@ -4,10 +4,11 @@ import 'dart:convert';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/screens/diary/food_picker.dart';
 import 'package:app/presentation/screens/diary/widgets/feedback_card.dart';
-import 'package:app/presentation/screens/diary/widgets/phase_banner.dart';
+import 'package:app/presentation/screens/diary/widgets/plan_hero.dart';
 import 'package:app/presentation/screens/diary/widgets/quick_meal_chip.dart';
 import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
 import 'package:app/presentation/screens/diary/widgets/target_card.dart';
+import 'package:app/presentation/screens/diary/widgets/today_workout_card.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:app/presentation/widgets/inputs/text_input.dart';
@@ -103,31 +104,7 @@ class _NutritionState extends State<NutritionScreen> {
 
     return DiaryPage([
       if (!widget.history) ...[
-        if (workout != null)
-          Panel([
-            Row(
-              spacing: 10,
-              children: [
-                const Icon(
-                  LucideIcons.dumbbell,
-                  color: AppColor.primary,
-                  size: 18,
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      title(workout['name']),
-                      hint(
-                        '${stamp(c, entryTime(workout))} · ${workout['duration']} min',
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ]),
+        TodayWorkoutCard(diary: diary, workout: workout),
 
         // Daily AC temperature quick-adjust chip ONLY for Indoor AC gyms
         if (diary.data['gym'] == 'Indoor AC')
@@ -189,62 +166,6 @@ class _NutritionState extends State<NutritionScreen> {
 
         // Primary actionable recommendation card (Image 8)
         Panel([
-          Row(
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: phase == 1 ? AppColor.primary : AppColor.warning,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: title(
-                  [
-                    'Before Workout Fuel',
-                    'Intra-Workout Fuel & Fluid',
-                    'After Workout Recovery',
-                  ][phase],
-                ),
-              ),
-            ],
-          ),
-          if (phase == 0)
-            Row(
-              spacing: 10,
-              children: [
-                QuickMealChip(
-                  icon: LucideIcons.wheat,
-                  label: 'Rice & Curry',
-                  onTap: () => _openFoodPicker(c, query: 'Rice and curry'),
-                ),
-                QuickMealChip(
-                  icon: LucideIcons.croissant,
-                  label: 'Oats & Banana',
-                  onTap: () => _openFoodPicker(c, query: 'Oats'),
-                ),
-              ],
-            )
-          else if (phase == 2)
-            Row(
-              spacing: 10,
-              children: [
-                QuickMealChip(
-                  icon: LucideIcons.drumstick,
-                  label: 'Chicken & Rice',
-                  onTap: () => _openFoodPicker(c, query: 'Chicken breast'),
-                ),
-                QuickMealChip(
-                  icon: LucideIcons.egg,
-                  label: 'Eggs & Rice',
-                  onTap: () => _openFoodPicker(c, query: 'Egg'),
-                ),
-              ],
-            )
-          else
-            PhaseBanner(phase: phase),
           FutureBuilder<Map<String, dynamic>>(
             future: _plan,
             builder: (context, snapshot) {
@@ -256,6 +177,16 @@ class _NutritionState extends State<NutritionScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 10,
                   children: [
+                    PlanHero(
+                      phaseLabel: const ['Before', 'During', 'After'][phase],
+                      headline: const [
+                        'Before Workout Fuel',
+                        'Intra-Workout Fuel & Fluid',
+                        'After Workout Recovery',
+                      ][phase],
+                      weightKg: diary.data['bodyWeightKg'] as num?,
+                      onWeightTap: () => openWeightSheet(c, diary),
+                    ),
                     hint(
                       [
                         'Have familiar carbs and water 1–3 hours before training.',
@@ -288,6 +219,7 @@ class _NutritionState extends State<NutritionScreen> {
                         DateTime.now().subtract(const Duration(minutes: 2)),
                       ) ==
                       true;
+              final summary = block?['summary']?.toString();
               final fullDaySummary =
                   data['full_day_summary'] as Map<String, dynamic>?;
 
@@ -295,6 +227,24 @@ class _NutritionState extends State<NutritionScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 12,
                 children: [
+                  PlanHero(
+                    phaseLabel: const ['Before', 'During', 'After'][phase],
+                    headline: targets.isEmpty
+                        ? const [
+                            'Before Workout Fuel',
+                            'Intra-Workout Fuel & Fluid',
+                            'After Workout Recovery',
+                          ][phase]
+                        : block?['headline']?.toString() ?? '',
+                    timing: targets.isEmpty
+                        ? summary
+                        : block?['timing_label']?.toString(),
+                    amounts: targets.isEmpty
+                        ? null
+                        : summary?.replaceAll(' remaining', ''),
+                    weightKg: diary.data['bodyWeightKg'] as num?,
+                    onWeightTap: () => openWeightSheet(c, diary),
+                  ),
                   if (planUpdated)
                     DecoratedBox(
                       decoration: BoxDecoration(
@@ -375,53 +325,47 @@ class _NutritionState extends State<NutritionScreen> {
                       ),
                     ),
 
-                  // Optional body weight prompt ONLY when missing
-                  if (missing.contains('body_weight_kg'))
-                    GestureDetector(
-                      onTap: () => openWeightSheet(c, diary),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: AppColor.background,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          child: Row(
-                            spacing: 8,
-                            children: [
-                              const Icon(
-                                LucideIcons.scale,
-                                size: 16,
-                                color: AppColor.primary,
-                              ),
-                              Expanded(
-                                child: hint(
-                                  'Add body weight for tailored gram & fluid targets',
-                                ),
-                              ),
-                              Text(
-                                'Add',
-                                style: TextStyle(
-                                  color: AppColor.fonts.info,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-
-                  if (block?['summary'] != null) hint(block!['summary']),
-
                   // Actionable nutrient targets for this phase
                   for (final target in targets) TargetCard(target: target),
 
                   if (targets.isEmpty)
                     action('Choose food', () => c.push('/app/add-food')),
+
+                  if (phase != 1) hint('Quick picks'),
+                  if (phase == 0)
+                    Row(
+                      spacing: 10,
+                      children: [
+                        QuickMealChip(
+                          icon: LucideIcons.wheat,
+                          label: 'Rice & Curry',
+                          onTap: () =>
+                              _openFoodPicker(c, query: 'Rice and curry'),
+                        ),
+                        QuickMealChip(
+                          icon: LucideIcons.croissant,
+                          label: 'Oats & Banana',
+                          onTap: () => _openFoodPicker(c, query: 'Oats'),
+                        ),
+                      ],
+                    )
+                  else if (phase == 2)
+                    Row(
+                      spacing: 10,
+                      children: [
+                        QuickMealChip(
+                          icon: LucideIcons.drumstick,
+                          label: 'Chicken & Rice',
+                          onTap: () =>
+                              _openFoodPicker(c, query: 'Chicken breast'),
+                        ),
+                        QuickMealChip(
+                          icon: LucideIcons.egg,
+                          label: 'Eggs & Rice',
+                          onTap: () => _openFoodPicker(c, query: 'Egg'),
+                        ),
+                      ],
+                    ),
 
                   // "See next plan" CTA right below recommendations
                   Button(

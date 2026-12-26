@@ -127,12 +127,13 @@ Future<DateTime?> pickTime(
   DateTime initial, {
   bool future = false,
   bool allowPreviousDay = false,
+  String? helpText,
 }) async {
   final localInitial = initial.toLocal();
   final time = await showTimePicker(
     context: c,
     initialTime: TimeOfDay.fromDateTime(localInitial),
-    helpText: future ? 'Select reminder time' : 'Select time',
+    helpText: helpText ?? (future ? 'Select reminder time' : 'Select time'),
   );
   if (time == null || !c.mounted) return null;
 
