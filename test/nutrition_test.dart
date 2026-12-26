@@ -60,6 +60,34 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('adding today\'s workout saves a session the plan can use', (
+    tester,
+  ) async {
+    final diary = makeDiary();
+    await pumpNutrition(tester, diary);
+
+    expect(find.text('When do you train today?'), findsOneWidget);
+    await tester.tap(find.text("Add today's workout"));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('45 min'));
+    await tester.tap(find.text('Hard'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(diary.workouts, hasLength(1));
+    final session = diary.workouts.single;
+    expect(session['duration'], 45);
+    expect(session['intensity'], 7);
+    // The plan payload only sends sessions with these fields set.
+    final sessions = guidancePayload(diary)['sessions'] as List;
+    expect(sessions, hasLength(1));
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('recovery shortcut opens the After phase directly', (
     tester,
   ) async {
