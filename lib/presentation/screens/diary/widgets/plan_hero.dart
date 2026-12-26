@@ -11,6 +11,7 @@ class PlanHero extends StatelessWidget {
     required this.phaseLabel,
     required this.headline,
     this.timing,
+    this.note,
     this.amounts,
     this.weightKg,
     this.onWeightTap,
@@ -20,6 +21,9 @@ class PlanHero extends StatelessWidget {
   final String phaseLabel;
   final String headline;
   final String? timing;
+
+  /// A general tip, shown when there are no amounts to plan yet.
+  final String? note;
 
   /// What is still to have, e.g. "50g carbs · 400ml fluid".
   final String? amounts;
@@ -83,6 +87,8 @@ class PlanHero extends StatelessWidget {
                   ),
                 ],
               ),
+            if (note != null && note!.isNotEmpty)
+              Text(note!, style: TextStyle(color: AppColor.fonts.secondary)),
             if (amounts != null && amounts!.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(

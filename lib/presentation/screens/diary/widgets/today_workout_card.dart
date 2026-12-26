@@ -154,32 +154,35 @@ Future<void> openWorkoutSheet(
             },
           ),
           hint('How long?'),
-          Wrap(
+          Row(
             spacing: 8,
-            runSpacing: 8,
             children: [
               for (final d in _durations)
-                SelectableTile(
-                  label: '$d min',
-                  pill: true,
-                  selected: duration == d,
-                  background: AppColor.secondary,
-                  onTap: () => update(() => duration = d),
+                Expanded(
+                  child: SelectableTile(
+                    label: '$d min',
+                    pill: true,
+                    selected: duration == d,
+                    background: AppColor.background,
+                    onTap: () => update(() => duration = d),
+                  ),
                 ),
             ],
           ),
           hint('How hard will it be?'),
-          Wrap(
+          Row(
             spacing: 8,
-            runSpacing: 8,
             children: [
               for (final (label, value) in _efforts)
-                SelectableTile(
-                  label: label,
-                  pill: true,
-                  selected: intensity == value,
-                  background: AppColor.secondary,
-                  onTap: () => update(() => intensity = value),
+                Expanded(
+                  child: SelectableTile(
+                    label: label,
+                    pill: true,
+                    selected: intensity == value,
+                    background: AppColor.background,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    onTap: () => update(() => intensity = value),
+                  ),
                 ),
             ],
           ),
