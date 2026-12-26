@@ -1,7 +1,6 @@
 import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/presentation/screens/diary/common.dart';
-
-const _faces = {'Poor': '😣', 'Fair': '😐', 'Good': '🙂', 'Great': '😄'};
+import 'package:app/presentation/screens/diary/widgets/sleep_face.dart';
 
 /// Asks how well the athlete slept, as faces with a word under each. The
 /// answer is one of [qualities].
@@ -38,12 +37,7 @@ class SleepQualityPicker extends StatelessWidget {
                 child: Column(
                   spacing: 6,
                   children: [
-                    ExcludeSemantics(
-                      child: Text(
-                        _faces[quality]!,
-                        style: const TextStyle(fontSize: 30),
-                      ),
-                    ),
+                    SleepFace(quality: quality, inverted: quality == selected),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(

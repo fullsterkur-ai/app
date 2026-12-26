@@ -239,10 +239,7 @@ class _SleepState extends State<SleepScreen> {
             selected: pickedMood,
             onSelect: (s) => setState(() => pickedMood = s),
           ),
-        const Text(
-          'How well did you sleep?',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
+        title('How well did you sleep?'),
         SleepQualityPicker(
           selected: quality,
           onSelect: (q) => setState(() => quality = q),
