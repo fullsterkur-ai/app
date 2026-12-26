@@ -1,4 +1,4 @@
-import 'package:app/presentation/screens/diary/nutrition.dart';
+import 'package:app/presentation/screens/diary/food_picker.dart';
 import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
 import 'package:app/services/athlete_diary.dart';
 import 'package:flutter/material.dart';
