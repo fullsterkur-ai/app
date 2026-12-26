@@ -57,6 +57,12 @@ class NutritionScreen extends StatefulWidget {
 }
 
 class _NutritionState extends State<NutritionScreen> {
+  static const _phaseTitles = [
+    'Before your workout',
+    'During your workout',
+    'After your workout',
+  ];
+
   late int phase = widget.initialPhase;
   Timer? _planClock;
   String? _requestKey;
@@ -184,11 +190,7 @@ class _NutritionState extends State<NutritionScreen> {
                   spacing: 10,
                   children: [
                     PlanHero(
-                      headline: const [
-                        'Before Workout Fuel',
-                        'Intra-Workout Fuel & Fluid',
-                        'After Workout Recovery',
-                      ][phase],
+                      headline: _phaseTitles[phase],
                       weightKg: diary.data['bodyWeightKg'] as num?,
                       onWeightTap: () => openWeightSheet(c, diary),
                     ),
@@ -218,6 +220,11 @@ class _NutritionState extends State<NutritionScreen> {
                         f['phase'] == phases[phase] || f['phase'] == 'General',
                   )
                   .toList();
+              // Two entries of the same food raise the same note twice.
+              final noted = <String>{};
+              feedback.retainWhere(
+                (f) => noted.add('${f['title']}|${f['message']}'),
+              );
               final planUpdated =
                   data['plan_updated'] == true ||
                   DateTime.tryParse(diary.data['planUpdated'] ?? '')?.isAfter(
@@ -225,6 +232,13 @@ class _NutritionState extends State<NutritionScreen> {
                       ) ==
                       true;
               final summary = block?['summary']?.toString();
+              // The plan lists what is left as "30g carbs · 400ml fluid
+              // remaining"; anything else is a sentence, not an amount.
+              final amounts =
+                  targets.isNotEmpty &&
+                      (summary?.endsWith(' remaining') ?? false)
+                  ? summary!.replaceAll(' remaining', '')
+                  : null;
               final fullDaySummary =
                   data['full_day_summary'] as Map<String, dynamic>?;
 
@@ -233,47 +247,16 @@ class _NutritionState extends State<NutritionScreen> {
                 spacing: 12,
                 children: [
                   PlanHero(
-                    headline: targets.isEmpty
-                        ? const [
-                            'Before Workout Fuel',
-                            'Intra-Workout Fuel & Fluid',
-                            'After Workout Recovery',
-                          ][phase]
-                        : block?['headline']?.toString() ?? '',
+                    headline: _phaseTitles[phase],
                     timing: targets.isEmpty
                         ? null
                         : block?['timing_label']?.toString(),
-                    note: targets.isEmpty ? summary : null,
-                    amounts: targets.isEmpty
-                        ? null
-                        : summary?.replaceAll(' remaining', ''),
+                    note: amounts == null ? summary : null,
+                    amounts: amounts,
                     weightKg: diary.data['bodyWeightKg'] as num?,
                     onWeightTap: () => openWeightSheet(c, diary),
                   ),
-                  if (planUpdated)
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColor.background,
-                        borderRadius: BorderRadius.circular(8),
-                        border: const Border(
-                          left: BorderSide(color: AppColor.primary, width: 3),
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        child: Text(
-                          'Plan updated',
-                          style: TextStyle(
-                            color: AppColor.fonts.info,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ),
+                  if (planUpdated) hint('Plan updated just now'),
 
                   // Context-aware consumption feedback cautions (e.g. heavy meal close to training)
                   for (final item in feedback)
