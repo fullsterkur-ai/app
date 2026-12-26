@@ -106,26 +106,32 @@ class TrainingScreen extends StatelessWidget {
                 variant: ButtonVariant.secondary,
                 onTap: () => showAppBottomSheet(
                   context,
-                  child: IntrinsicHeight(
-                    child: Column(
-                      spacing: 14,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TertiaryHeading(
-                          text: 'How would you like to create your proram?',
-                        ),
-                        Button(
-                          text: 'Build from scratch',
-                          variant: ButtonVariant.secondary,
-                          onTap: () => context.push(
-                            '/app/training/program/scratch/create',
+                  child: Builder(
+                    builder: (sheetContext) => IntrinsicHeight(
+                      child: Column(
+                        spacing: 14,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TertiaryHeading(
+                            text: 'How would you like to create your proram?',
                           ),
-                        ),
-                        Button(
-                          text: 'Build with AI',
-                          variant: ButtonVariant.secondary,
-                        ),
-                      ],
+                          Button(
+                            text: 'Build from scratch',
+                            variant: ButtonVariant.secondary,
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              context.push(
+                                '/app/training/program/scratch/create',
+                              );
+                            },
+                          ),
+                          Button(
+                            text: 'Build with AI',
+                            variant: ButtonVariant.secondary,
+                            disabled: true,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

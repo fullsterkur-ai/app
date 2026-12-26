@@ -1,11 +1,16 @@
 import 'package:app/core/constants/theme/colors.dart';
+import 'package:app/models/workout.dart';
 import 'package:app/presentation/screens/app/training/widgets/week_builder_scratch.dart';
 import 'package:app/presentation/widgets/clickable.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/presentation/widgets/pill.dart';
+import 'package:app/services/periodization.service.dart';
+import 'package:app/utils/notifications.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:go_router/go_router.dart';
+import 'package:toastification/toastification.dart';
 
 class CreateProgramScratchScreen extends StatefulWidget {
   const CreateProgramScratchScreen({super.key});
@@ -17,14 +22,14 @@ class CreateProgramScratchScreen extends StatefulWidget {
 class _CreateProgramScratchScreenState
     extends State<CreateProgramScratchScreen> {
   final _programNameController = TextEditingController(text: 'My program');
-  final List<List<WorkoutDay>> _program = [
-    [WorkoutDay()],
+  final List<({List<WorkoutDay> sessions})> _program = [
+    (sessions: [WorkoutDay()]),
   ];
   int _selectedWeek = 0;
 
   void _addWeek() {
     setState(() {
-      _program.add([WorkoutDay()]);
+      _program.add((sessions: [WorkoutDay()]));
       _selectedWeek = _program.length - 1;
     });
   }
@@ -38,8 +43,27 @@ class _CreateProgramScratchScreenState
     });
   }
 
-  void _saveProgram() {
-    print(_program);
+  void _saveProgram() async {
+    try {
+      await PeriodizationService().createPlan(
+        _programNameController.text,
+        _program,
+      );
+      if (!mounted) return;
+      showNotification(
+        context,
+        title: 'Program created',
+        type: ToastificationType.success,
+      );
+      context.pop();
+    } catch (error) {
+      print(error);
+      showNotification(
+        context,
+        title: 'An error occured, please try again later.',
+        type: ToastificationType.error,
+      );
+    }
   }
 
   @override

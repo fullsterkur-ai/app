@@ -1,4 +1,6 @@
 import 'package:app/core/constants/theme/colors.dart';
+import 'package:app/models/exercise.dart';
+import 'package:app/models/workout.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/clickable.dart';
 import 'package:app/presentation/widgets/container.dart';
@@ -9,16 +11,6 @@ import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
-class Exercise {
-  final name = TextEditingController();
-  final sets = TextEditingController(text: '3');
-  final reps = TextEditingController(text: '10');
-}
-
-class WorkoutDay {
-  final List<Exercise> exercises = [];
-}
-
 class WeekBuilderScratch extends StatefulWidget {
   const WeekBuilderScratch({
     super.key,
@@ -28,7 +20,7 @@ class WeekBuilderScratch extends StatefulWidget {
   });
 
   final int currentWeek;
-  final List<List<WorkoutDay>> program;
+  final List<({List<WorkoutDay> sessions})> program;
   final VoidCallback onDelete;
 
   @override
@@ -36,9 +28,32 @@ class WeekBuilderScratch extends StatefulWidget {
 }
 
 class _WeekBuilderScratchState extends State<WeekBuilderScratch> {
+  final _controllers = <(Exercise, String), TextEditingController>{};
+
+  TextEditingController _controller(
+    Exercise exercise,
+    String field,
+    Object value,
+    ValueChanged<String> save,
+  ) {
+    return _controllers.putIfAbsent((exercise, field), () {
+      final controller = TextEditingController(text: '$value');
+      controller.addListener(() => save(controller.text));
+      return controller;
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final days = widget.program[widget.currentWeek];
+    final days = widget.program[widget.currentWeek].sessions;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -94,14 +109,24 @@ class _WeekBuilderScratchState extends State<WeekBuilderScratch> {
                         flex: 3,
                         child: TextInput(
                           inputProperties: InputProperties(
-                            controller: exercise.name,
+                            controller: _controller(
+                              exercise,
+                              'name',
+                              exercise.name,
+                              (v) => exercise.name = v,
+                            ),
                           ),
                         ),
                       ),
                       Expanded(
                         child: NumericInput(
                           inputProperties: InputProperties(
-                            controller: exercise.sets,
+                            controller: _controller(
+                              exercise,
+                              'sets',
+                              exercise.sets,
+                              (v) => exercise.sets = int.tryParse(v) ?? 0,
+                            ),
                           ),
                           includeIncrementControls: false,
                         ),
@@ -109,7 +134,12 @@ class _WeekBuilderScratchState extends State<WeekBuilderScratch> {
                       Expanded(
                         child: NumericInput(
                           inputProperties: InputProperties(
-                            controller: exercise.reps,
+                            controller: _controller(
+                              exercise,
+                              'reps',
+                              exercise.reps,
+                              (v) => exercise.reps = int.tryParse(v) ?? 0,
+                            ),
                           ),
                           includeIncrementControls: false,
                         ),
