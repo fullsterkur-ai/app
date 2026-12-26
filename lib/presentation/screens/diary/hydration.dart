@@ -168,7 +168,7 @@ class _HydrationState extends State<HydrationScreen> {
                 icon: Icons.water_drop_rounded,
                 body: upcoming != null
                     ? 'Drink ${target?.isNotEmpty == true ? target : '500 ml'} before ${clockText(c, entryTime(upcoming))} workout'
-                    : 'Today’s intake: ${volume(diary.fluidMl)} · ${hyd?['primary_fluid_type'] ?? 'Water'}',
+                    : 'Today’s intake: ${volume(diary.fluidMl)}, ${hyd?['primary_fluid_type'] ?? 'Water'}',
               );
             },
           ),
@@ -417,7 +417,7 @@ class _HydrationState extends State<HydrationScreen> {
                   '${e['count']} × ${volume(e['ml'])}',
                   Icons.water_drop_outlined,
                   () => quickDrink(c, edit: e),
-                  subtitle: "${e['type']} · ${stamp(c, entryTime(e))}",
+                  subtitle: "${e['type']}, ${stamp(c, entryTime(e))}",
                 ),
               ),
           ]),
@@ -444,7 +444,7 @@ class _HydrationState extends State<HydrationScreen> {
             : widget.quick
             ? 'Log & Back to Sets'
             : _totalMl > 0
-            ? 'I drank this · ${volume(_totalMl)}'
+            ? 'I drank ${volume(_totalMl)}'
             : 'Add Drink',
         disabled: _totalMl <= 0 || diary.saving,
         onTap: () async {
