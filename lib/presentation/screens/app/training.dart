@@ -104,10 +104,37 @@ class TrainingScreen extends StatelessWidget {
               Button(
                 text: 'Create program',
                 variant: ButtonVariant.secondary,
-                /*onTap: () {
-                  context.pushNamed('create-program');
-                },*/
-                onTap: () => _showComingSoon(context, 'create-program'),
+                onTap: () => showAppBottomSheet(
+                  context,
+                  child: Builder(
+                    builder: (sheetContext) => IntrinsicHeight(
+                      child: Column(
+                        spacing: 14,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TertiaryHeading(
+                            text: 'How would you like to create your proram?',
+                          ),
+                          Button(
+                            text: 'Build from scratch',
+                            variant: ButtonVariant.secondary,
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              context.push(
+                                '/app/training/program/scratch/create',
+                              );
+                            },
+                          ),
+                          Button(
+                            text: 'Build with AI',
+                            variant: ButtonVariant.secondary,
+                            disabled: true,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
               Button(
                 text: 'Explore programs',

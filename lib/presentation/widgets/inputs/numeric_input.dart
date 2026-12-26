@@ -1,4 +1,5 @@
 import 'package:app/core/constants/theme/colors.dart';
+import 'package:app/presentation/widgets/clickable.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -10,12 +11,14 @@ class NumericInput extends StatefulWidget {
     this.inputFormatters,
     this.prefix,
     this.suffix,
+    this.includeIncrementControls = true,
   });
 
   final InputProperties inputProperties;
   final List<TextInputFormatter>? inputFormatters;
   final Widget? prefix;
   final Widget? suffix;
+  final bool includeIncrementControls;
 
   @override
   State<StatefulWidget> createState() => _NumericInputState();
@@ -85,13 +88,12 @@ class _NumericInputState extends State<NumericInput> {
       ],
       prefix: widget.prefix,
       suffix: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: EdgeInsets.all(widget.includeIncrementControls ? 10 : 0),
         child: Row(
           spacing: 10,
           children: [
-            MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+            if (widget.includeIncrementControls)
+              Clickable(
                 onTap: _onMinusTap,
                 child: Padding(
                   padding: const EdgeInsetsGeometry.all(2),
@@ -101,10 +103,8 @@ class _NumericInputState extends State<NumericInput> {
                   ),
                 ),
               ),
-            ),
-            MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+            if (widget.includeIncrementControls)
+              Clickable(
                 onTap: _onPlusTap,
                 child: Padding(
                   padding: const EdgeInsetsGeometry.all(2),
@@ -114,7 +114,6 @@ class _NumericInputState extends State<NumericInput> {
                   ),
                 ),
               ),
-            ),
             if (widget.suffix != null) widget.suffix!,
           ],
         ),
