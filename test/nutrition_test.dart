@@ -44,15 +44,15 @@ void main() {
     expect(find.text('Before'), findsOneWidget);
     expect(find.text('Now'), findsOneWidget);
     expect(find.text('After'), findsOneWidget);
-    expect(find.text('Before Workout Fuel'), findsOneWidget);
+    expect(find.text('Before your workout'), findsOneWidget);
 
     await tester.tap(find.text('After'));
     await tester.pump();
-    expect(find.text('After Workout Recovery'), findsOneWidget);
+    expect(find.text('After your workout'), findsOneWidget);
 
     await tester.tap(find.text('Now'));
     await tester.pump();
-    expect(find.text('Intra-Workout Fuel & Fluid'), findsOneWidget);
+    expect(find.text('During your workout'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
 
@@ -94,7 +94,7 @@ void main() {
     final diary = makeDiary();
     await pumpNutrition(tester, diary, initialPhase: 2);
 
-    expect(find.text('After Workout Recovery'), findsOneWidget);
+    expect(find.text('After your workout'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());
