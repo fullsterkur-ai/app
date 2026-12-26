@@ -4,6 +4,7 @@ import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/container.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/services/athlete_diary.dart';
+import 'package:app/utils/notifications.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -160,11 +161,7 @@ Future<DateTime?> pickTime(
   return picked;
 }
 
-void message(BuildContext c, String text) {
-  ScaffoldMessenger.of(c)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
-}
+void message(BuildContext c, String text) => showNotification(c, title: text);
 
 Future<bool> save(BuildContext c, Future<void> Function() write) async {
   try {
