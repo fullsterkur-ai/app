@@ -173,9 +173,9 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('29°C · 75% humidity'), findsOneWidget);
+    expect(find.text('29°C, 75% humidity'), findsOneWidget);
     expect(
-      find.textContaining('Outdoor estimate · OpenWeather'),
+      find.textContaining('Outdoor estimate from OpenWeather'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -251,7 +251,7 @@ void main() {
     await tester.enterText(numberFields.at(1), '70');
     await tester.pump();
 
-    expect(find.textContaining('Saved ·'), findsNothing);
+    expect(find.textContaining('Saved '), findsNothing);
 
     await tester.tap(find.text('Save conditions'));
     await tester.pump();
@@ -262,7 +262,7 @@ void main() {
     // The confirmation lives in the summary panel at the foot of the page.
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
     await tester.pump();
-    expect(find.textContaining('Saved ·'), findsOneWidget);
+    expect(find.textContaining('Saved '), findsOneWidget);
 
     // Let the on-screen notification auto-close so no timer outlives the test.
     await tester.pump(const Duration(seconds: 5));
@@ -283,9 +283,9 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('29°C · 75% humidity'), findsOneWidget);
+    expect(find.text('29°C, 75% humidity'), findsOneWidget);
     expect(
-      find.textContaining('Outdoor estimate · OpenWeather'),
+      find.textContaining('Outdoor estimate from OpenWeather'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
