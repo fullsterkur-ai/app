@@ -44,4 +44,15 @@ class FakeSecureStorage implements SecureStorage {
   Future<void> removeToken() async {
     token = null;
   }
+
+  /// The diary cache, kept in memory like the token.
+  final diary = <String, String>{};
+
+  @override
+  Future<String?> readDiary(String key) async => diary[key];
+
+  @override
+  Future<void> writeDiary(String key, String value) async {
+    diary[key] = value;
+  }
 }
