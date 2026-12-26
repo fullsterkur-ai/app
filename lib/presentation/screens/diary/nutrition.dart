@@ -172,7 +172,13 @@ class _NutritionState extends State<NutritionScreen> {
               if (snapshot.connectionState != ConnectionState.done) {
                 return const LinearProgressIndicator();
               }
-              if (snapshot.hasError || snapshot.data == null) {
+              // A failed refresh keeps showing the plan the diary saved last,
+              // so one dropped request doesn't take the recommendation away.
+              final stored = diary.data['backendPlan'];
+              final plan =
+                  snapshot.data ??
+                  (stored is Map ? stored.cast<String, dynamic>() : null);
+              if (plan == null) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 10,
@@ -199,7 +205,7 @@ class _NutritionState extends State<NutritionScreen> {
                 );
               }
 
-              final data = snapshot.data!;
+              final data = plan;
               final block = (data['phases']?[phases[phase]] as Map?)
                   ?.cast<String, dynamic>();
               final targets = (block?['targets'] as List? ?? [])
@@ -237,8 +243,9 @@ class _NutritionState extends State<NutritionScreen> {
                           ][phase]
                         : block?['headline']?.toString() ?? '',
                     timing: targets.isEmpty
-                        ? summary
+                        ? null
                         : block?['timing_label']?.toString(),
+                    note: targets.isEmpty ? summary : null,
                     amounts: targets.isEmpty
                         ? null
                         : summary?.replaceAll(' remaining', ''),
