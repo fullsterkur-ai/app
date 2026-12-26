@@ -82,7 +82,7 @@ final ShellRoute diaryShellRoute = ShellRoute(
     GoRoute(
       path: '/app/environment',
       builder: (context, state) => const TitledScreenShell(
-        title: 'Environment',
+        title: 'Training Environment',
         child: EnvironmentScreen(),
       ),
     ),
