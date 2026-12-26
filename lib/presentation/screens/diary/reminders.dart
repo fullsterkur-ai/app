@@ -1,3 +1,5 @@
+import 'package:app/core/constants/theme/fonts.dart';
+
 import 'dart:convert';
 
 import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
@@ -145,7 +147,7 @@ class _RemindersState extends State<Reminders> {
                   Expanded(
                     child: Text(
                       '${stamp(c, entryTime(e))} — ${e['text']}',
-                      style: const TextStyle(fontSize: 13.5),
+                      style: const TextStyle(fontSize: AppFont.normal),
                     ),
                   ),
                 ],
