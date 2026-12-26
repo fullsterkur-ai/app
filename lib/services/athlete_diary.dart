@@ -151,6 +151,7 @@ class AthleteDiary extends ChangeNotifier {
     notifyListeners();
     try {
       final requiresPlan = [
+        'bodyWeightKg',
         'foods',
         'drinks',
         'workouts',
