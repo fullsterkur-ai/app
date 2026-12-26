@@ -60,12 +60,6 @@ class _HydrationState extends State<HydrationScreen> {
   int _bottleCount = 1;
   bool _customMode = false;
 
-  /// Drinks the athlete has swiped away. change() flips `saving` and notifies
-  /// before the entry actually leaves `data`, so without this the rebuild that
-  /// notification triggers would put the dismissed row back in the tree and
-  /// Flutter would throw over it.
-  final _dismissed = <String>{};
-
   static String _rowKey(Entry row) => '${row['id'] ?? row['time']}';
   final _customCtrl = TextEditingController();
   String _type = 'Water';
@@ -140,10 +134,8 @@ class _HydrationState extends State<HydrationScreen> {
         ifAbsent: () => e['count'],
       );
     }
-    final history = [
-      for (final row in diary.entries('drinks'))
-        if (!_dismissed.contains(_rowKey(row))) row,
-    ]..sort((a, b) => entryTime(b).compareTo(entryTime(a)));
+    final history = [...diary.entries('drinks')]
+      ..sort((a, b) => entryTime(b).compareTo(entryTime(a)));
 
     if (!widget.quick) {
       final payload = guidancePayload(diary);
@@ -409,9 +401,11 @@ class _HydrationState extends State<HydrationScreen> {
                     size: 20,
                   ),
                 ),
-                onDismissed: (_) {
-                  setState(() => _dismissed.add(_rowKey(e)));
-                  save(c, () => diary.replace('drinks', e, null));
+                // The row leaves with the saved diary, and slides back if
+                // saving fails.
+                confirmDismiss: (_) async {
+                  await save(c, () => diary.replace('drinks', e, null));
+                  return false;
                 },
                 child: link(
                   '${e['count']} × ${volume(e['ml'])}',
