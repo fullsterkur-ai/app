@@ -88,7 +88,10 @@ void main() {
     });
     await pumpSleep(tester, diary);
 
-    await tester.tap(find.text('Great')); // a sleep-quality chip
+    expect(find.text('How well did you sleep?'), findsOneWidget);
+    await tester.tap(find.text('😄')); // the face for "Great"
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save Check-In'));
     await tester.pump();
     await tester.tap(find.text('Save Check-In'));
     await tester.pump();

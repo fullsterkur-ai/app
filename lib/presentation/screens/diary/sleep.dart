@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app/core/constants/theme/fonts.dart';
+import 'package:app/presentation/screens/diary/widgets/sleep_quality_picker.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/utils/notifications.dart';
@@ -238,53 +239,13 @@ class _SleepState extends State<SleepScreen> {
             selected: pickedMood,
             onSelect: (s) => setState(() => pickedMood = s),
           ),
-        Row(
-          spacing: 10,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              'Sleep\nQuality',
-              style: TextStyle(
-                color: AppColor.fonts.secondary,
-                fontSize: AppFont.normal,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Expanded(
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final q in qualities)
-                    GestureDetector(
-                      onTap: () => setState(() => quality = q),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: quality == q
-                              ? AppColor.primary
-                              : AppColor.background,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Text(
-                          q,
-                          style: TextStyle(
-                            fontSize: AppFont.normal,
-                            fontWeight: FontWeight.w600,
-                            color: quality == q
-                                ? AppColor.fonts.primary
-                                : AppColor.fonts.secondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+        const Text(
+          'How well did you sleep?',
+          style: TextStyle(fontWeight: FontWeight.w600),
+        ),
+        SleepQualityPicker(
+          selected: quality,
+          onSelect: (q) => setState(() => quality = q),
         ),
         SizedBox(
           width: double.infinity,
@@ -457,8 +418,11 @@ void editNight(BuildContext c, AthleteDiary d, Entry e) {
             ),
           hint('Morning mood'),
           MoodPicker(selected: mood, onSelect: (s) => update(() => mood = s)),
-          hint('Sleep quality'),
-          choices(qualities, quality, (s) => update(() => quality = s)),
+          hint('How well did you sleep?'),
+          SleepQualityPicker(
+            selected: quality,
+            onSelect: (s) => update(() => quality = s),
+          ),
           Row(
             spacing: 10,
             children: [
