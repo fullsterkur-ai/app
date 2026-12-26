@@ -41,5 +41,12 @@ final ShellRoute diaryShellRoute = ShellRoute(
         child: FoodPreferencesScreen(),
       ),
     ),
+    GoRoute(
+      path: '/app/nutrition-preferences',
+      builder: (context, state) => const TitledScreenShell(
+        title: 'Nutrition Preferences',
+        child: NutritionPreferencesScreen(),
+      ),
+    ),
   ],
 );
