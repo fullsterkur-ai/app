@@ -11,6 +11,17 @@ double? _moodScale(String? value) => switch (value) {
   _ => null,
 };
 
+/// What to search the food catalogue for when the plan says [option]:
+/// "Tuna / Grilled Fish" is looked up as "Tuna", "White or Red Rice" as
+/// "White Rice".
+String foodQuery(String option) => option
+    .split('(')
+    .first
+    .split('/')
+    .first
+    .replaceFirst(RegExp(r' or \w+(?= )'), '')
+    .trim();
+
 Map<String, dynamic> guidancePayload(AthleteDiary diary) {
   final now = DateTime.now();
   final environment =
