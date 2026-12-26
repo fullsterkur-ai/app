@@ -60,12 +60,6 @@ class _HydrationState extends State<HydrationScreen> {
   int _bottleCount = 1;
   bool _customMode = false;
 
-  /// Drinks the athlete has swiped away. change() flips `saving` and notifies
-  /// before the entry actually leaves `data`, so without this the rebuild that
-  /// notification triggers would put the dismissed row back in the tree and
-  /// Flutter would throw over it.
-  final _dismissed = <String>{};
-
   static String _rowKey(Entry row) => '${row['id'] ?? row['time']}';
   final _customCtrl = TextEditingController();
   String _type = 'Water';
@@ -140,10 +134,8 @@ class _HydrationState extends State<HydrationScreen> {
         ifAbsent: () => e['count'],
       );
     }
-    final history = [
-      for (final row in diary.entries('drinks'))
-        if (!_dismissed.contains(_rowKey(row))) row,
-    ]..sort((a, b) => entryTime(b).compareTo(entryTime(a)));
+    final history = [...diary.entries('drinks')]
+      ..sort((a, b) => entryTime(b).compareTo(entryTime(a)));
 
     if (!widget.quick) {
       final payload = guidancePayload(diary);
@@ -168,7 +160,7 @@ class _HydrationState extends State<HydrationScreen> {
                 icon: Icons.water_drop_rounded,
                 body: upcoming != null
                     ? 'Drink ${target?.isNotEmpty == true ? target : '500 ml'} before ${clockText(c, entryTime(upcoming))} workout'
-                    : 'Today’s intake: ${volume(diary.fluidMl)} · ${hyd?['primary_fluid_type'] ?? 'Water'}',
+                    : 'Today’s intake: ${volume(diary.fluidMl)}, ${hyd?['primary_fluid_type'] ?? 'Water'}',
               );
             },
           ),
@@ -375,7 +367,7 @@ class _HydrationState extends State<HydrationScreen> {
                           'Eating during your session?',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            fontSize: 14,
+                            fontSize: AppFont.normal,
                           ),
                         ),
                         hint('Log a quick bite or sports drink'),
@@ -409,15 +401,17 @@ class _HydrationState extends State<HydrationScreen> {
                     size: 20,
                   ),
                 ),
-                onDismissed: (_) {
-                  setState(() => _dismissed.add(_rowKey(e)));
-                  save(c, () => diary.replace('drinks', e, null));
+                // The row leaves with the saved diary, and slides back if
+                // saving fails.
+                confirmDismiss: (_) async {
+                  await save(c, () => diary.replace('drinks', e, null));
+                  return false;
                 },
                 child: link(
                   '${e['count']} × ${volume(e['ml'])}',
                   Icons.water_drop_outlined,
                   () => quickDrink(c, edit: e),
-                  subtitle: "${e['type']} · ${stamp(c, entryTime(e))}",
+                  subtitle: "${e['type']}, ${stamp(c, entryTime(e))}",
                 ),
               ),
           ]),
@@ -444,7 +438,7 @@ class _HydrationState extends State<HydrationScreen> {
             : widget.quick
             ? 'Log & Back to Sets'
             : _totalMl > 0
-            ? 'I drank this · ${volume(_totalMl)}'
+            ? 'I drank ${volume(_totalMl)}'
             : 'Add Drink',
         disabled: _totalMl <= 0 || diary.saving,
         onTap: () async {
