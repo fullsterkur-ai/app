@@ -1,7 +1,8 @@
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
-/// A left-accented note for plan feedback. [severity] is `danger`, `warning`
+/// A short note for plan feedback, marked with an icon. [severity] is `danger`, `warning`
 /// or anything else for an informational note.
 class FeedbackCard extends StatelessWidget {
   const FeedbackCard({
@@ -31,21 +32,35 @@ class FeedbackCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColor.background,
         borderRadius: BorderRadius.circular(8),
-        border: Border(left: BorderSide(color: accent, width: 4)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 4,
+          spacing: 10,
           children: [
-            Text(
-              titleText,
-              style: TextStyle(color: titleColor, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              bodyText,
-              style: TextStyle(color: AppColor.fonts.primary, height: 1.35),
+            Icon(LucideIcons.info, size: 18, color: accent),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
+                children: [
+                  Text(
+                    titleText,
+                    style: TextStyle(
+                      color: titleColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    bodyText,
+                    style: TextStyle(
+                      color: AppColor.fonts.primary,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

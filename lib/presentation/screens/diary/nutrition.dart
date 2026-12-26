@@ -184,7 +184,6 @@ class _NutritionState extends State<NutritionScreen> {
                   spacing: 10,
                   children: [
                     PlanHero(
-                      phaseLabel: const ['Before', 'During', 'After'][phase],
                       headline: const [
                         'Before Workout Fuel',
                         'Intra-Workout Fuel & Fluid',
@@ -234,7 +233,6 @@ class _NutritionState extends State<NutritionScreen> {
                 spacing: 12,
                 children: [
                   PlanHero(
-                    phaseLabel: const ['Before', 'During', 'After'][phase],
                     headline: targets.isEmpty
                         ? const [
                             'Before Workout Fuel',
