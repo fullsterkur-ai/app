@@ -65,6 +65,51 @@ void main() {
     await dispose(tester);
   });
 
+  testWidgets('a drink that could not be deleted stays in the history', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final diary = AthleteDiary((_) async => throw StateError('offline'), {
+      'drinks': [drink(500)],
+    }, (_) async => {'all_targets': <Entry>[]});
+    await pumpHydration(tester, diary);
+
+    await tester.drag(find.byType(Dismissible), const Offset(-900, 0));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    expect(diary.entries('drinks'), hasLength(1));
+    expect(find.byType(Dismissible), findsOneWidget);
+    await dispose(tester);
+  });
+
+  testWidgets('deleting a drink works while the save is still running', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final diary = AthleteDiary(
+      (_) => Future<void>.delayed(const Duration(seconds: 2)),
+      {
+        'drinks': [drink(500)],
+      },
+      (_) async => {'all_targets': <Entry>[]},
+    );
+    await pumpHydration(tester, diary);
+
+    await tester.drag(find.byType(Dismissible), const Offset(-900, 0));
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(diary.entries('drinks'), isEmpty);
+    expect(find.byType(Dismissible), findsNothing);
+    await dispose(tester);
+  });
+
   testWidgets('a custom amount is typed into the shared text input', (
     tester,
   ) async {

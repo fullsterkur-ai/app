@@ -2,6 +2,7 @@ import 'package:app/presentation/screens/diary/common.dart';
 import 'package:app/presentation/screens/diary/hydration.dart';
 import 'package:app/presentation/screens/diary/widgets/portion_measure_strip.dart';
 import 'package:app/presentation/widgets/buttons.dart';
+import 'package:app/services/nutrition_plan.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 /// One nutrient target of the current phase: its range, what is left, and
@@ -84,12 +85,7 @@ class TargetCard extends StatelessWidget {
                             extra: {
                               'nutrient': target['nutrient'],
                               'remaining': target['remaining_amount'],
-                              'initialQuery': opt
-                                  .split('(')
-                                  .first
-                                  .split('/')
-                                  .first
-                                  .trim(),
+                              'initialQuery': foodQuery(opt),
                             },
                           );
                         }
