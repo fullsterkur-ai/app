@@ -100,6 +100,12 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  test('a food chip searches for a food the catalogue can find', () {
+    expect(foodQuery('White or Red Rice'), 'White Rice');
+    expect(foodQuery('Tuna / Grilled Fish'), 'Tuna');
+    expect(foodQuery('Boiled Eggs (2–3)'), 'Boiled Eggs');
+  });
+
   test(
     'payload carries quick-bite food, hydration and workout for NOW/AFTER',
     () {
