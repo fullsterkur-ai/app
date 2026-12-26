@@ -57,10 +57,15 @@ class Panel extends StatelessWidget {
     child: Material(
       type: MaterialType.transparency,
       textStyle: DefaultTextStyle.of(context).style,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: children,
+      // List rows take their font from the Material theme too.
+      child: ListTileTheme.merge(
+        titleTextStyle: DefaultTextStyle.of(context).style,
+        subtitleTextStyle: DefaultTextStyle.of(context).style,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: children,
+        ),
       ),
     ),
   );

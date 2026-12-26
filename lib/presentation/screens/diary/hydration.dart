@@ -375,7 +375,7 @@ class _HydrationState extends State<HydrationScreen> {
                           'Eating during your session?',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            fontSize: 14,
+                            fontSize: AppFont.normal,
                           ),
                         ),
                         hint('Log a quick bite or sports drink'),
