@@ -363,14 +363,18 @@ Future<double?> _openNumberSheet(
           ),
           inputFormatters: [Input.digitsOnlyTextInputFormatter],
         ),
-        action('Save', () {
-          final v = double.tryParse(controller.text.trim());
-          if (v == null || !v.isFinite || v < min || v > max) {
-            message(context, error);
-            return;
-          }
-          Navigator.pop(context, v);
-        }),
+        // The sheet's own context: the screen's context would pop the
+        // screen underneath instead of this sheet.
+        Builder(
+          builder: (sheet) => action('Save', () {
+            final v = double.tryParse(controller.text.trim());
+            if (v == null || !v.isFinite || v < min || v > max) {
+              message(context, error);
+              return;
+            }
+            Navigator.pop(sheet, v);
+          }),
+        ),
       ],
     ),
   );
