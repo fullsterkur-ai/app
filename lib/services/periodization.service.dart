@@ -169,4 +169,38 @@ class PeriodizationService {
         .map((item) => Map<String, dynamic>.from(item as Map))
         .toList();
   }
+
+  Future<Map<String, dynamic>> saveExerciseLog({
+    required int weekNumber,
+    required int dayNumber,
+    required int exerciseIndex,
+    required List<Map<String, dynamic>> actualSets,
+  }) async {
+    final response = await _api.put(
+      '$_basePath/active-programme/exercise-log',
+      body: {
+        'week_number': weekNumber,
+        'day_number': dayNumber,
+        'exercise_index': exerciseIndex,
+        'actual_sets': actualSets,
+      },
+    );
+    return _handleResponse(response);
+  }
+
+  Future<List<Map<String, dynamic>>> getWorkoutLogs({
+    required int weekNumber,
+    required int dayNumber,
+  }) async {
+    final response = await _api.get(
+      '$_basePath/active-programme/workout-logs'
+      '?week_number=$weekNumber&day_number=$dayNumber',
+    );
+
+    final data = _handleResponse(response);
+
+    return (data['logs'] as List)
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+  }
 }

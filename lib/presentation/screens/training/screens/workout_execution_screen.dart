@@ -1,13 +1,13 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:go_router/go_router.dart';
+
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/core/constants/theme/fonts.dart';
-import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/container.dart';
 import 'package:app/presentation/widgets/heading.dart';
+import 'package:app/presentation/screens/training/widgets/workout_exercise_card.dart';
 import 'package:app/services/periodization.service.dart';
-import 'package:app/utils/notifications.dart';
-import 'package:flutter/widgets.dart';
-import 'package:go_router/go_router.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 
 class WorkoutExecutionScreen extends StatefulWidget {
   const WorkoutExecutionScreen({
@@ -28,117 +28,83 @@ class WorkoutExecutionScreen extends StatefulWidget {
 }
 
 class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
-  final PeriodizationService _service = PeriodizationService();
-
-  final Map<int, int> _completedSets = {};
-  final Map<int, int> _completedReps = {};
-  final Map<int, int> _efforts = {};
-  final Set<int> _submittedExercises = {};
-  final Set<int> _submittingExercises = {};
+  final _service = PeriodizationService();
+  final Map<int, List<Map<String, dynamic>>> _savedSets = {};
+  bool _loading = true;
+  String? _error;
 
   List<Map<String, dynamic>> get _exercises {
     final value = widget.session['exercises'];
-
     if (value is! List) return [];
-
     return value
         .whereType<Map>()
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
   }
 
-  Map<String, dynamic> get _athlete {
-    final value = widget.schedule['athlete'];
-
-    if (value is Map) {
-      return Map<String, dynamic>.from(value);
-    }
-
-    return {};
+  int? _toInt(dynamic value) {
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '');
   }
 
-  String get _athleteId =>
-      (widget.schedule['athlete_id'] ??
-              _athlete['athlete_id'] ??
-              'demo-athlete')
-          .toString();
-
-  String get _goal =>
-      (widget.schedule['goal'] ?? _athlete['goal'] ?? 'strength').toString();
-
-  String get _experience =>
-      (widget.schedule['experience'] ?? _athlete['experience'] ?? 'beginner')
-          .toString();
-
-  int _toInt(dynamic value, {int fallback = 0}) {
-    if (value is int) return value;
-    return int.tryParse(value?.toString() ?? '') ?? fallback;
+  double? _toDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '');
   }
 
-  Future<void> _submitFeedback(int index, Map<String, dynamic> exercise) async {
-    if (_submittedExercises.contains(index) ||
-        _submittingExercises.contains(index)) {
-      return;
-    }
+  @override
+  void initState() {
+    super.initState();
+    _loadLogs();
+  }
 
-    final exerciseName = (exercise['exercise_name'] ?? 'Exercise').toString();
-
-    final plannedSets = _toInt(exercise['sets']);
-    final plannedReps = exercise['reps'];
-
-    final completedSets = _completedSets[index] ?? plannedSets;
-    final completedReps =
-        _completedReps[index] ?? _toInt(plannedReps, fallback: 0);
-    final effort = _efforts[index] ?? 6;
-
-    if (completedSets < 0 || completedReps < 0) {
-      showNotification(
-        context,
-        title: 'Please enter valid completed sets and reps.',
-      );
-      return;
-    }
-
-    setState(() => _submittingExercises.add(index));
-
+  Future<void> _loadLogs() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      await _service.submitWorkoutFeedback({
-        'athlete_id': _athleteId,
-        'exercise_name': exerciseName,
-        'goal': _goal,
-        'experience': _experience,
-        'planned_sets': plannedSets,
-        'planned_reps': plannedReps,
-        'completed_sets': completedSets,
-        'average_completed_reps': completedReps,
-        'effort': effort,
-        'week_number': widget.weekNumber,
-      });
-
-      if (!mounted) return;
-
-      setState(() {
-        _submittingExercises.remove(index);
-        _submittedExercises.add(index);
-      });
-
-      showNotification(context, title: '$exerciseName feedback submitted.');
-    } catch (error) {
-      if (!mounted) return;
-
-      setState(() => _submittingExercises.remove(index));
-
-      showNotification(
-        context,
-        title: 'Could not submit feedback. Please try again.',
+      final logs = await _service.getWorkoutLogs(
+        weekNumber: widget.weekNumber,
+        dayNumber: widget.dayNumber,
       );
+      if (!mounted) return;
+      setState(() {
+        _savedSets.clear();
+        for (final log in logs) {
+          final index = _toInt(log['exercise_index']);
+          final sets = log['actual_sets'];
+          if (index != null && sets is List) {
+            _savedSets[index] = sets
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList();
+          }
+        }
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load workout logs.';
+      });
     }
+  }
+
+  Future<void> _saveExercise(int index, List<Map<String, dynamic>> sets) async {
+    await _service.saveExerciseLog(
+      weekNumber: widget.weekNumber,
+      dayNumber: widget.dayNumber,
+      exerciseIndex: index,
+      actualSets: sets,
+    );
+    _savedSets[index] = sets;
   }
 
   @override
   Widget build(BuildContext context) {
     final exercises = _exercises;
-
     return ColoredBox(
       color: AppColor.background,
       child: ListView(
@@ -149,7 +115,7 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
             child: GestureDetector(
               onTap: () => context.pop(),
               child: Padding(
-                padding: EdgeInsets.all(8),
+                padding: const EdgeInsets.all(8),
                 child: Icon(
                   LucideIcons.arrow_left,
                   color: AppColor.fonts.primary,
@@ -161,14 +127,31 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
           SecondaryHeading(text: 'Workout Session'),
           const SizedBox(height: 8),
           Text(
-            'Week ${widget.weekNumber} • Day ${widget.dayNumber}',
+            'Week ${widget.weekNumber} · Session ${widget.dayNumber}',
             style: TextStyle(
               color: AppColor.fonts.secondary,
               fontSize: AppFont.normal,
             ),
           ),
           const SizedBox(height: 20),
-          if (exercises.isEmpty)
+          if (_loading)
+            Text(
+              'Loading workout…',
+              style: TextStyle(color: AppColor.fonts.primary),
+            )
+          else if (_error != null) ...[
+            Text(_error!, style: TextStyle(color: AppColor.fonts.primary)),
+            GestureDetector(
+              onTap: _loadLogs,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'Retry',
+                  style: TextStyle(color: AppColor.fonts.primary),
+                ),
+              ),
+            ),
+          ] else if (exercises.isEmpty)
             const AppContainer(
               child: Padding(
                 padding: EdgeInsets.all(16),
@@ -176,184 +159,24 @@ class _WorkoutExecutionScreenState extends State<WorkoutExecutionScreen> {
               ),
             )
           else
-            ...exercises.asMap().entries.map((entry) {
-              final index = entry.key;
-              final exercise = entry.value;
-
-              return Padding(
+            for (int i = 0; i < exercises.length; i++)
+              Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: _buildExerciseCard(index, exercise),
-              );
-            }),
+                child: WorkoutExerciseCard(
+                  key: ValueKey(
+                    'week-${widget.weekNumber}-day-${widget.dayNumber}-exercise-$i',
+                  ),
+                  exerciseName:
+                      '${i + 1}. ${exercises[i]['exercise_name'] ?? 'Exercise'}',
+                  targetSets: _toInt(exercises[i]['sets']) ?? 1,
+                  targetReps: _toInt(exercises[i]['reps']),
+                  targetWeightKg: _toDouble(exercises[i]['load_kg']),
+                  initialSets: _savedSets[i] ?? const [],
+                  onSave: (sets) => _saveExercise(i, sets),
+                ),
+              ),
         ],
       ),
-    );
-  }
-
-  Widget _buildExerciseCard(int index, Map<String, dynamic> exercise) {
-    final name = (exercise['exercise_name'] ?? 'Exercise').toString();
-    final plannedSets = _toInt(exercise['sets']);
-    final plannedReps = exercise['reps']?.toString() ?? '-';
-
-    final isSubmitted = _submittedExercises.contains(index);
-    final isSubmitting = _submittingExercises.contains(index);
-
-    return AppContainer(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              name,
-              style: TextStyle(
-                color: AppColor.fonts.primary,
-                fontSize: AppFont.normal,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Prescribed: $plannedSets sets × $plannedReps reps',
-              style: TextStyle(
-                color: AppColor.fonts.secondary,
-                fontSize: AppFont.normal,
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            _buildNumberInput(
-              label: 'Completed sets',
-              value: _completedSets[index] ?? plannedSets,
-              enabled: !isSubmitted,
-              onChanged: (value) {
-                _completedSets[index] = value;
-              },
-            ),
-            const SizedBox(height: 12),
-
-            _buildNumberInput(
-              label: 'Average completed reps per set',
-              value: _completedReps[index] ?? _toInt(exercise['reps']),
-              enabled: !isSubmitted,
-              onChanged: (value) {
-                _completedReps[index] = value;
-              },
-            ),
-            const SizedBox(height: 12),
-
-            _buildEffortSelector(index: index, enabled: !isSubmitted),
-            const SizedBox(height: 16),
-
-            if (isSubmitted)
-              Text(
-                'Feedback submitted',
-                style: TextStyle(
-                  color: AppColor.fonts.secondary,
-                  fontSize: AppFont.normal,
-                ),
-              )
-            else
-              Button(
-                text: isSubmitting ? 'Submitting...' : 'Submit feedback',
-                variant: ButtonVariant.primary,
-                onTap: isSubmitting
-                    ? () {}
-                    : () => _submitFeedback(index, exercise),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNumberInput({
-    required String label,
-    required int value,
-    required bool enabled,
-    required ValueChanged<int> onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: AppColor.fonts.secondary,
-            fontSize: AppFont.normal,
-          ),
-        ),
-        const SizedBox(height: 8),
-        AppContainer(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: EditableText(
-              controller: TextEditingController(text: value.toString()),
-              focusNode: FocusNode(),
-              keyboardType: TextInputType.number,
-              style: TextStyle(
-                color: AppColor.fonts.primary,
-                fontSize: AppFont.normal,
-              ),
-              cursorColor: AppColor.fonts.primary,
-              backgroundCursorColor: AppColor.background,
-              readOnly: !enabled,
-              onChanged: (input) {
-                onChanged(int.tryParse(input) ?? 0);
-              },
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildEffortSelector({required int index, required bool enabled}) {
-    final selectedEffort = _efforts[index] ?? 6;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Effort (RPE)',
-          style: TextStyle(
-            color: AppColor.fonts.secondary,
-            fontSize: AppFont.normal,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: List.generate(10, (i) {
-            final value = i + 1;
-            final selected = selectedEffort == value;
-
-            return GestureDetector(
-              onTap: enabled
-                  ? () {
-                      setState(() {
-                        _efforts[index] = value;
-                      });
-                    }
-                  : null,
-              child: AppContainer(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    '$value${selected ? ' ✓' : ''}',
-                    style: TextStyle(
-                      color: selected
-                          ? AppColor.fonts.primary
-                          : AppColor.fonts.secondary,
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }),
-        ),
-      ],
     );
   }
 }
