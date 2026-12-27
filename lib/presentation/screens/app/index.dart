@@ -15,6 +15,14 @@ class HomeScreen extends StatelessWidget {
         spacing: 16,
         children: [
           Button(text: 'Sleep', onTap: () => context.push('/app/sleep')),
+          Button(
+            text: 'Hydration',
+            onTap: () => context.push('/app/hydration'),
+          ),
+          Button(
+            text: 'Nutrition',
+            onTap: () => context.push('/app/nutrition'),
+          ),
         ],
       ),
     );
