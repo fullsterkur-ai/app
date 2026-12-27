@@ -3,6 +3,7 @@ import 'package:app/presentation/screens/diary/hydration.dart';
 import 'package:app/presentation/screens/diary/food_picker.dart';
 import 'package:app/presentation/screens/diary/nutrition.dart';
 import 'package:app/presentation/screens/diary/nutrition_preferences.dart';
+import 'package:app/presentation/screens/diary/reminders.dart';
 import 'package:app/presentation/screens/diary/sleep.dart';
 import 'package:app/presentation/shells/diary/index.dart';
 import 'package:app/presentation/shells/titled_screen/index.dart';
@@ -71,6 +72,11 @@ final ShellRoute diaryShellRoute = ShellRoute(
         title: 'Add Food',
         child: FoodPicker(requirement: state.extra as Map<String, dynamic>?),
       ),
+    ),
+    GoRoute(
+      path: '/app/notifications',
+      builder: (context, state) =>
+          const TitledScreenShell(title: 'Reminders', child: Reminders()),
     ),
   ],
 );
