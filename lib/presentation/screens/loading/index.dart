@@ -1,7 +1,9 @@
+import 'package:app/core/auth_state.dart';
 import 'package:app/presentation/widgets/branding.dart';
 import 'package:app/presentation/widgets/loading.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 class LoadingScreen extends StatefulWidget {
   @override
@@ -9,16 +11,23 @@ class LoadingScreen extends StatefulWidget {
 }
 
 class _LoadingScreenState extends State<LoadingScreen> {
-  // TODO: temporary variables
-  bool loggedIn = false;
-
   @override
   void initState() {
     super.initState();
-    Future.delayed(Duration(seconds: 1), () {
-      if (loggedIn) return context.go('/home');
-      context.go('/signup');
-    });
+    goToStartPage();
+  }
+
+  Future<void> goToStartPage() async {
+    final auth = context.read<AuthState>();
+    await Future.delayed(const Duration(seconds: 1)); // show the splash screen
+    final loggedIn = await auth.checkLogin();
+    if (!mounted) return;
+
+    if (loggedIn) {
+      context.go('/app');
+    } else {
+      context.go('/signin');
+    }
   }
 
   @override
