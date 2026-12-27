@@ -43,6 +43,42 @@ class _WeekBuilderScratchState extends State<WeekBuilderScratch> {
     });
   }
 
+  void _disposeControllers(Iterable<Exercise> exercises) {
+    final removed = <TextEditingController>[];
+    for (final exercise in exercises) {
+      for (final field in ['name', 'sets', 'reps']) {
+        final controller = _controllers.remove((exercise, field));
+        if (controller != null) removed.add(controller);
+      }
+    }
+
+    // Dispose after the rebuild, once the inputs have stopped using them.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final controller in removed) {
+        controller.dispose();
+      }
+    });
+  }
+
+  void _deleteExercise(WorkoutDay day, Exercise exercise) {
+    setState(() => day.exercises.remove(exercise));
+    _disposeControllers([exercise]);
+  }
+
+  void _deleteDay(List<WorkoutDay> days, WorkoutDay day) {
+    setState(() => days.remove(day));
+    _disposeControllers(day.exercises);
+  }
+
+  void _deleteWeek() {
+    final exercises = [
+      for (final day in widget.program[widget.currentWeek].sessions)
+        ...day.exercises,
+    ];
+    widget.onDelete();
+    _disposeControllers(exercises);
+  }
+
   @override
   void dispose() {
     for (final controller in _controllers.values) {
@@ -71,7 +107,7 @@ class _WeekBuilderScratchState extends State<WeekBuilderScratch> {
                   children: [
                     Expanded(child: TertiaryHeading(text: 'Day ${index + 1}')),
                     Clickable(
-                      onTap: () => setState(() => days.remove(day)),
+                      onTap: () => _deleteDay(days, day),
                       child: Icon(
                         LucideIcons.trash,
                         color: AppColor.fonts.secondary,
@@ -145,8 +181,7 @@ class _WeekBuilderScratchState extends State<WeekBuilderScratch> {
                         ),
                       ),
                       Clickable(
-                        onTap: () =>
-                            setState(() => day.exercises.remove(exercise)),
+                        onTap: () => _deleteExercise(day, exercise),
                         child: Icon(
                           LucideIcons.trash,
                           color: AppColor.fonts.secondary,
@@ -171,7 +206,7 @@ class _WeekBuilderScratchState extends State<WeekBuilderScratch> {
         Button(
           text: 'Delete week',
           variant: ButtonVariant.danger_secondary,
-          onTap: widget.onDelete,
+          onTap: _deleteWeek,
           disabled: widget.program.length <= 1,
         ),
       ],
