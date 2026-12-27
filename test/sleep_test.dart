@@ -1,4 +1,5 @@
 import 'package:app/presentation/screens/diary/sleep.dart';
+import 'package:app/presentation/screens/diary/widgets/sleep_face.dart';
 import 'package:app/services/athlete_diary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,7 +89,10 @@ void main() {
     });
     await pumpSleep(tester, diary);
 
-    await tester.tap(find.text('Great')); // a sleep-quality chip
+    expect(find.text('How well did you sleep?'), findsOneWidget);
+    await tester.tap(find.byType(SleepFace).last); // the face for "Great"
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save Check-In'));
     await tester.pump();
     await tester.tap(find.text('Save Check-In'));
     await tester.pump();
