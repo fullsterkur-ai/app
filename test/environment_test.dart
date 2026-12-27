@@ -87,7 +87,7 @@ void main() {
     );
 
     expect(reading.measured, isFalse);
-    expect(reading.provenance, contains('OpenWeather'));
+    expect(reading.provenance, 'Outdoor estimate from OpenWeather');
 
     final map = reading.toMap();
     expect(map['airQualityIndex'], 2);

@@ -170,9 +170,9 @@ class EnvironmentReading {
   final String? city;
 
   /// Human-readable provenance, e.g. "Measured indoors" or
-  /// "Outdoor estimate · OpenWeather".
+  /// "Outdoor estimate from OpenWeather".
   String get provenance =>
-      measured ? 'Measured indoors' : 'Outdoor estimate · OpenWeather';
+      measured ? 'Measured indoors' : 'Outdoor estimate from OpenWeather';
 
   Map<String, dynamic> toMap() => {
     'time': time.toUtc().toIso8601String(),
