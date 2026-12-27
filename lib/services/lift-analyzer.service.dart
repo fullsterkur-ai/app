@@ -12,8 +12,8 @@ Future<void> analyzeLift(MediaMetadata metadata) async {
   await client.post('/training/analyzer/analyze', body: {'uuid': uuid});
 }
 
-Future<Map<String, dynamic>> getAnalysis(String uuid) async {
+Future<Map<String, dynamic>?> getAnalysis(String uuid) async {
   final response = await client.get('/training/analyzer/analysis/$uuid');
-  if (!response.success) return {};
+  if (!response.success) return null;
   return response.apiResponseBody;
 }

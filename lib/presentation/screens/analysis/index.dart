@@ -38,9 +38,10 @@ class _LiftAnalysisScreenState extends State<LiftAnalysisScreen> {
   Future<void> _poll(String id) async {
     while (mounted) {
       final a = await getAnalysis(id);
+      if (a == null) return;
       if (!mounted) return;
       setState(() => _analysis = a);
-      if (a['completed']) {
+      if (a['completed'] == true) {
         setState(() => _completed = true);
         break;
       }
