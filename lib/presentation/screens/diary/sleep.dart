@@ -79,7 +79,8 @@ class _SleepState extends State<SleepScreen> {
                 leading: const _GlowingMoon(size: 30),
                 title: Text(stamp(context, entryTime(e))),
                 subtitle: Text(
-                  '${clockText(context, DateTime.parse(e['start']))} – ${clockText(context, entryTime(e))} · ${e['quality']} · ${e['mood']}',
+                  '${clockText(context, DateTime.parse(e['start']))} – ${clockText(context, entryTime(e))}\n'
+                  '${e['quality']} sleep, feeling ${'${e['mood']}'.toLowerCase()}',
                 ),
                 trailing: Text(
                   durationText(
@@ -106,7 +107,7 @@ class _SleepState extends State<SleepScreen> {
       final lastEnd = entryTime(latest);
       displayDuration = lastEnd.difference(lastStart);
       timeSubtitle =
-          'Last night · ${clockText(context, lastStart)} – ${clockText(context, lastEnd)}';
+          'Last night, ${clockText(context, lastStart)} – ${clockText(context, lastEnd)}';
     } else {
       displayDuration = Duration.zero;
       timeSubtitle = 'Tap the circle when going to sleep';
@@ -232,7 +233,7 @@ class _SleepState extends State<SleepScreen> {
         title(
           existingMood == null
               ? 'How are you feeling today?'
-              : 'Morning mood · $existingMood',
+              : 'Morning mood: $existingMood',
         ),
         if (existingMood == null)
           MoodPicker(
@@ -394,7 +395,7 @@ void editNight(BuildContext c, AthleteDiary d, Entry e) {
           for (final bed in [true, false])
             Button(
               text:
-                  '${bed ? 'Bedtime' : 'Wake'} · ${stamp(ctx, bed ? start : end)}',
+                  '${bed ? 'Bedtime' : 'Wake'}: ${stamp(ctx, bed ? start : end)}',
               variant: ButtonVariant.secondary,
               onTap: () async {
                 final t = await pickTime(

@@ -119,6 +119,8 @@ void main() {
     await pumpSleep(tester, diary, history: true);
 
     expect(find.byType(Dismissible), findsOneWidget);
+    expect(find.textContaining('Good sleep, feeling okay'), findsOneWidget);
+    expect(find.textContaining('·'), findsNothing);
     await tester.drag(find.byType(Dismissible), const Offset(-600, 0));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
