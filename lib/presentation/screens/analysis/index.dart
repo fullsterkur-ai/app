@@ -69,26 +69,24 @@ class _LiftAnalysisScreenState extends State<LiftAnalysisScreen> {
       return const Text('Invalid invocation');
     }
     if (!_completed) {
-      return Expanded(
-        child: Padding(
-          padding: const EdgeInsetsGeometry.all(14),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              PrimaryHeading(text: 'Analyzing...'),
-              const AnalyzingLoader(),
-              Column(
-                spacing: 14,
-                children: [
-                  Text(
-                    _getAnalysisStatusMessage(_analysis['status']),
-                    style: TextStyle(color: AppColor.fonts.secondary),
-                  ),
-                  CircularLoadingWidget(radius: 10),
-                ],
-              ),
-            ],
-          ),
+      return Padding(
+        padding: const EdgeInsetsGeometry.all(14),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            PrimaryHeading(text: 'Analyzing...'),
+            const AnalyzingLoader(),
+            Column(
+              spacing: 14,
+              children: [
+                Text(
+                  _getAnalysisStatusMessage(_analysis['status']),
+                  style: TextStyle(color: AppColor.fonts.secondary),
+                ),
+                CircularLoadingWidget(radius: 10),
+              ],
+            ),
+          ],
         ),
       );
     }
