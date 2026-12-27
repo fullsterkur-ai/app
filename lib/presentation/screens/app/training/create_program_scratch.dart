@@ -29,6 +29,13 @@ class _CreateProgramScratchScreenState
   bool _saving = false;
   int _selectedWeek = 0;
 
+  bool get _canSave =>
+      _programNameController.text.trim().isNotEmpty &&
+      _program
+          .expand((week) => week.sessions)
+          .expand((day) => day.exercises)
+          .every((exercise) => exercise.name.trim().isNotEmpty);
+
   void _addWeek() {
     setState(() {
       _program.add((sessions: [WorkoutDay()]));
@@ -96,10 +103,10 @@ class _CreateProgramScratchScreenState
                     ? CircularLoadingWidget(radius: 12)
                     : Clickable(
                         onTap: _saveProgram,
-                        enabled: _programNameController.text.isNotEmpty,
+                        enabled: _canSave,
                         child: Icon(
                           LucideIcons.save,
-                          color: _programNameController.text.isNotEmpty
+                          color: _canSave
                               ? AppColor.primary
                               : AppColor.secondary,
                         ),
@@ -141,6 +148,7 @@ class _CreateProgramScratchScreenState
               program: _program,
               currentWeek: _selectedWeek,
               onDelete: _deleteWeek,
+              onChange: () => setState(() {}),
             ),
           ],
         ),

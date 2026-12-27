@@ -17,11 +17,13 @@ class WeekBuilderScratch extends StatefulWidget {
     required this.currentWeek,
     required this.program,
     required this.onDelete,
+    required this.onChange,
   });
 
   final int currentWeek;
   final List<({List<WorkoutDay> sessions})> program;
   final VoidCallback onDelete;
+  final VoidCallback onChange;
 
   @override
   State<WeekBuilderScratch> createState() => _WeekBuilderScratchState();
@@ -63,11 +65,13 @@ class _WeekBuilderScratchState extends State<WeekBuilderScratch> {
   void _deleteExercise(WorkoutDay day, Exercise exercise) {
     setState(() => day.exercises.remove(exercise));
     _disposeControllers([exercise]);
+    widget.onChange();
   }
 
   void _deleteDay(List<WorkoutDay> days, WorkoutDay day) {
     setState(() => days.remove(day));
     _disposeControllers(day.exercises);
+    widget.onChange();
   }
 
   void _deleteWeek() {
@@ -76,6 +80,7 @@ class _WeekBuilderScratchState extends State<WeekBuilderScratch> {
         ...day.exercises,
     ];
     widget.onDelete();
+    widget.onChange();
     _disposeControllers(exercises);
   }
 
@@ -149,7 +154,10 @@ class _WeekBuilderScratchState extends State<WeekBuilderScratch> {
                               exercise,
                               'name',
                               exercise.name,
-                              (v) => exercise.name = v,
+                              (v) {
+                                exercise.name = v;
+                                widget.onChange();
+                              },
                             ),
                           ),
                         ),
@@ -192,7 +200,10 @@ class _WeekBuilderScratchState extends State<WeekBuilderScratch> {
                 Button(
                   text: 'Add exercise',
                   variant: ButtonVariant.secondary,
-                  onTap: () => setState(() => day.exercises.add(Exercise())),
+                  onTap: () {
+                    setState(() => day.exercises.add(Exercise()));
+                    widget.onChange();
+                  },
                 ),
               ],
             ),
