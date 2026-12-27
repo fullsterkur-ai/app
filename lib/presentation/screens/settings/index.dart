@@ -110,6 +110,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Nutrition Preferences': '/app/nutrition-preferences',
             },
           ),
+          TertiaryHeading(text: 'Environment'),
+          const SettingsContainer(
+            optionLinks: {'Training Environment': '/app/environment'},
+          ),
           // developer note: commented down the following lines as implementing privacy rules (visibility and data usage)
           // is not possible at this stage. The reasons being complexity and the app itself not having enough features
           // to support such settings.
