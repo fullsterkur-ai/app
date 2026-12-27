@@ -130,6 +130,51 @@ void main() {
     await dispose(tester);
   });
 
+  testWidgets('deleting a night works while the save is still running', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final diary = AthleteDiary(
+      // A real save takes a moment; the screen rebuilds in the meantime.
+      (_) => Future<void>.delayed(const Duration(seconds: 2)),
+      {
+        'sleep': [night(now.subtract(const Duration(hours: 8)), now)],
+      },
+      (_) async => {'all_targets': <Entry>[]},
+    );
+    await pumpSleep(tester, diary, history: true);
+
+    await tester.drag(find.byType(Dismissible), const Offset(-600, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(diary.entries('sleep'), isEmpty);
+    expect(find.byType(Dismissible), findsNothing);
+    await dispose(tester);
+  });
+
+  testWidgets('a night that could not be deleted comes back', (tester) async {
+    final now = DateTime.now();
+    final diary = AthleteDiary((_) async => throw StateError('offline'), {
+      'sleep': [night(now.subtract(const Duration(hours: 8)), now)],
+    }, (_) async => {'all_targets': <Entry>[]});
+    await pumpSleep(tester, diary, history: true);
+
+    await tester.drag(find.byType(Dismissible), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not save. Please try again.'), findsOneWidget);
+    // Let the message close before looking at the row.
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    expect(diary.entries('sleep'), hasLength(1));
+    expect(find.byType(ListTile).hitTestable(), findsOneWidget);
+    await dispose(tester);
+  });
+
   testWidgets('tapping a night opens the editor and saving re-persists it', (
     tester,
   ) async {

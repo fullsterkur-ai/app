@@ -72,8 +72,13 @@ class _SleepState extends State<SleepScreen> {
                   size: 20,
                 ),
               ),
-              onDismissed: (_) =>
-                  save(context, () => diary.replace('sleep', e, null)),
+              // Wait for the save: the list rebuilds meanwhile, and a row that
+              // is already dismissed must not be in it. The saved diary then
+              // drops the row; if saving fails it slides back.
+              confirmDismiss: (_) async {
+                await save(context, () => diary.replace('sleep', e, null));
+                return false;
+              },
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const _GlowingMoon(size: 30),
