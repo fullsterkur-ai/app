@@ -74,70 +74,76 @@ class _CreateProgramScratchScreenState
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsetsGeometry.fromLTRB(20, 20, 20, 40),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
-        children: [
-          Row(
-            spacing: 14,
-            children: [
-              Expanded(
-                child: TextInput(
-                  inputProperties: InputProperties(
-                    controller: _programNameController,
-                  ),
-                ),
-              ),
-              _saving
-                  ? CircularLoadingWidget(radius: 12)
-                  : Clickable(
-                      onTap: _saveProgram,
-                      child: Icon(
-                        LucideIcons.save,
-                        color: _saving ? AppColor.secondary : AppColor.primary,
-                      ),
+    return ListenableBuilder(
+      listenable: _programNameController,
+      builder: (context, widget) => SingleChildScrollView(
+        padding: const EdgeInsetsGeometry.fromLTRB(20, 20, 20, 40),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 14,
+          children: [
+            Row(
+              spacing: 14,
+              children: [
+                Expanded(
+                  child: TextInput(
+                    inputProperties: InputProperties(
+                      controller: _programNameController,
                     ),
-            ],
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            spacing: 14,
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    spacing: 6,
-                    children: [
-                      for (int i = 0; i < _program.length; i++)
-                        Clickable(
-                          onTap: () => setState(() => _selectedWeek = i),
-                          child: Pill(
-                            active: _selectedWeek == i,
-                            child: Text('Week ${i + 1}'),
-                          ),
-                        ),
-                    ],
                   ),
                 ),
-              ),
-              Clickable(
-                onTap: _addWeek,
-                child: Icon(
-                  LucideIcons.list_plus,
-                  color: AppColor.fonts.secondary,
+                _saving
+                    ? CircularLoadingWidget(radius: 12)
+                    : Clickable(
+                        onTap: _saveProgram,
+                        enabled: _programNameController.text.isNotEmpty,
+                        child: Icon(
+                          LucideIcons.save,
+                          color: _programNameController.text.isNotEmpty
+                              ? AppColor.primary
+                              : AppColor.secondary,
+                        ),
+                      ),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              spacing: 14,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        for (int i = 0; i < _program.length; i++)
+                          Clickable(
+                            onTap: () => setState(() => _selectedWeek = i),
+                            child: Pill(
+                              active: _selectedWeek == i,
+                              child: Text('Week ${i + 1}'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          WeekBuilderScratch(
-            program: _program,
-            currentWeek: _selectedWeek,
-            onDelete: _deleteWeek,
-          ),
-        ],
+                Clickable(
+                  onTap: _addWeek,
+                  child: Icon(
+                    LucideIcons.list_plus,
+                    color: AppColor.fonts.secondary,
+                  ),
+                ),
+              ],
+            ),
+            WeekBuilderScratch(
+              program: _program,
+              currentWeek: _selectedWeek,
+              onDelete: _deleteWeek,
+            ),
+          ],
+        ),
       ),
     );
   }
