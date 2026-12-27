@@ -57,12 +57,14 @@ class _CreateProgramScratchScreenState
       );
       context.pop();
     } catch (error) {
-      print(error);
-      showNotification(
-        context,
-        title: 'An error occured, please try again later.',
-        type: ToastificationType.error,
-      );
+      debugPrint(error.toString());
+      if (mounted) {
+        showNotification(
+          context,
+          title: 'An error occured, please try again later.',
+          type: ToastificationType.error,
+        );
+      }
     }
   }
 
