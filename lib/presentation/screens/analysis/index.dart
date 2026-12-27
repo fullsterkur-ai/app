@@ -33,7 +33,6 @@ class _LiftAnalysisScreenState extends State<LiftAnalysisScreen> {
     if (m?.uuid == null || _started) return;
     _started = true;
     analyzeLift(m!).then((_) => _poll(m.uuid!));
-    _poll(m.uuid!);
   }
 
   Future<void> _poll(String id) async {
