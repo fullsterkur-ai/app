@@ -21,8 +21,13 @@ void showNotification(
   );
 }
 
-void showAppBottomSheet(BuildContext context, {required Widget child}) {
-  showGeneralDialog(
+/// Returns the value the sheet is popped with, so callers can react to what
+/// the athlete picked (`Navigator.pop(context, value)`).
+Future<T?> showAppBottomSheet<T>(
+  BuildContext context, {
+  required Widget child,
+}) {
+  return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: '',

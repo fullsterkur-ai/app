@@ -1,5 +1,5 @@
+import 'package:app/core/auth_state.dart';
 import 'package:app/core/clients/api.dart';
-import 'package:app/core/clients/secure_storage.dart';
 
 final client = ApiClient();
 
@@ -12,7 +12,8 @@ Future<(bool, String?)> login(String email, String password) async {
 
     if (response.success) {
       final token = response.apiResponseBody['token'];
-      await SecureStorage.instance.saveToken(token);
+      final saved = await AuthState.instance.saveLogin(token);
+      if (!saved) return (false, 'Login failed, please try again');
       return (true, '');
     }
 
@@ -35,5 +36,5 @@ Future<(bool, String?)> updatePassword(String password) async {
 }
 
 Future<void> logout() async {
-  await SecureStorage.instance.removeToken();
+  await AuthState.instance.logout();
 }

@@ -103,6 +103,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Smallest Weight Plate': '/settings/plates',
             },
           ),
+          TertiaryHeading(text: 'Nutrition'),
+          const SettingsContainer(
+            optionLinks: {
+              'Food Preferences': '/app/food-preferences',
+              'Nutrition Preferences': '/app/nutrition-preferences',
+            },
+          ),
+          TertiaryHeading(text: 'Environment'),
+          const SettingsContainer(
+            optionLinks: {'Training Environment': '/app/environment'},
+          ),
           // developer note: commented down the following lines as implementing privacy rules (visibility and data usage)
           // is not possible at this stage. The reasons being complexity and the app itself not having enough features
           // to support such settings.
