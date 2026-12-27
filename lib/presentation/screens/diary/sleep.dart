@@ -210,19 +210,6 @@ class _SleepState extends State<SleepScreen> {
           ),
         ),
         Center(child: hint(timeSubtitle)),
-        if (end == null)
-          Center(
-            child: Text(
-              isSleeping
-                  ? 'Tap the moon when you wake up'
-                  : 'Tap the moon when you go to bed',
-              style: TextStyle(
-                color: AppColor.fonts.info,
-                fontSize: AppFont.normal,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
         const SizedBox(height: 8),
       ],
     );
