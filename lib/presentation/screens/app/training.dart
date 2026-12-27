@@ -304,10 +304,10 @@ class _TrainingScreenState extends State<TrainingScreen> {
           Button(
             text: 'New empty workout',
             variant: ButtonVariant.secondary,
-            /*onTap: () {
-              context.pushNamed('new-workout');
-            },*/
-            onTap: () => _showComingSoon(context, 'empty-workout'),
+            onTap: () {
+              context.pushNamed('empty-workout');
+            },
+            //onTap: () => _showComingSoon(context, 'empty-workout'),
           ),
 
           const SizedBox(height: 12),

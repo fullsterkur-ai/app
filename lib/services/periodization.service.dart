@@ -203,4 +203,21 @@ class PeriodizationService {
         .map((item) => Map<String, dynamic>.from(item as Map))
         .toList();
   }
+
+  Future<Map<String, dynamic>> saveEmptyWorkout({
+    required String workoutDate,
+    String workoutName = 'Empty Workout',
+    required List<Map<String, dynamic>> exercises,
+  }) async {
+    final response = await _api.post(
+      '$_basePath/empty-workout',
+      body: {
+        'workout_name': workoutName,
+        'workout_date': workoutDate,
+        'exercises': exercises,
+      },
+    );
+
+    return _handleResponse(response);
+  }
 }

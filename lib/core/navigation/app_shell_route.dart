@@ -8,6 +8,7 @@ import 'package:app/presentation/screens/training/screens/generated_schedule_scr
 import 'package:app/presentation/screens/training/screens/workout_execution_screen.dart';
 import 'package:app/presentation/screens/training/screens/my_programmes_screen.dart';
 import 'package:app/presentation/screens/training/screens/training_history_screen.dart';
+import 'package:app/presentation/screens/training/screens/empty_workout_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -49,6 +50,11 @@ final ShellRoute appShellRoute = ShellRoute(
                   schedule: Map<String, dynamic>.from(extra['schedule']),
                 );
               },
+            ),
+            GoRoute(
+              path: '/empty-workout',
+              name: 'empty-workout',
+              builder: (context, state) => const EmptyWorkoutScreen(),
             ),
             GoRoute(
               path: 'my-programmes',
