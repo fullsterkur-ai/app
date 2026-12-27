@@ -4,6 +4,7 @@ import 'package:app/presentation/screens/app/training/widgets/week_builder_scrat
 import 'package:app/presentation/widgets/clickable.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:app/presentation/widgets/inputs/text_input.dart';
+import 'package:app/presentation/widgets/loading.dart';
 import 'package:app/presentation/widgets/pill.dart';
 import 'package:app/services/periodization.service.dart';
 import 'package:app/utils/notifications.dart';
@@ -25,6 +26,7 @@ class _CreateProgramScratchScreenState
   final List<({List<WorkoutDay> sessions})> _program = [
     (sessions: [WorkoutDay()]),
   ];
+  bool _saving = false;
   int _selectedWeek = 0;
 
   void _addWeek() {
@@ -43,7 +45,8 @@ class _CreateProgramScratchScreenState
     });
   }
 
-  void _saveProgram() async {
+  Future<void> _saveProgram() async {
+    setState(() => _saving = true);
     try {
       await PeriodizationService().createPlan(
         _programNameController.text,
@@ -57,14 +60,15 @@ class _CreateProgramScratchScreenState
       );
       context.pop();
     } catch (error) {
-      debugPrint(error.toString());
-      if (mounted) {
-        showNotification(
-          context,
-          title: 'An error occured, please try again later.',
-          type: ToastificationType.error,
-        );
-      }
+      debugPrint('$error');
+      if (!mounted) return;
+      showNotification(
+        context,
+        title: 'An error occurred, please try again later.',
+        type: ToastificationType.error,
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -86,11 +90,15 @@ class _CreateProgramScratchScreenState
                   ),
                 ),
               ),
-
-              Clickable(
-                onTap: _saveProgram,
-                child: const Icon(LucideIcons.save, color: AppColor.primary),
-              ),
+              _saving
+                  ? CircularLoadingWidget(radius: 12)
+                  : Clickable(
+                      onTap: _saveProgram,
+                      child: Icon(
+                        LucideIcons.save,
+                        color: _saving ? AppColor.secondary : AppColor.primary,
+                      ),
+                    ),
             ],
           ),
           Row(
