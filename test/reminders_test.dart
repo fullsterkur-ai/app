@@ -1,6 +1,9 @@
 import 'package:app/presentation/screens/diary/reminders.dart';
+import 'package:app/presentation/widgets/inputs/base.dart';
+import 'package:app/presentation/widgets/inputs/date_input.dart';
 import 'package:app/services/athlete_diary.dart';
 import 'package:app/services/diary_platform.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_root.dart';
@@ -174,6 +177,105 @@ void main() {
     expect(find.text('Add reminder'), findsOneWidget);
     expect(find.text('Food'), findsOneWidget);
     expect(find.text('Hydration'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('a reminder time that has passed today moves to tomorrow', () {
+    final now = DateTime(2026, 12, 31, 18, 30);
+    expect(
+      nextOccurrence(DateTime(2026, 12, 31, 20), from: now),
+      DateTime(2026, 12, 31, 20),
+    );
+    expect(
+      nextOccurrence(DateTime(2026, 12, 31, 7, 15), from: now),
+      DateTime(2027, 1, 1, 7, 15),
+    );
+    expect(
+      nextOccurrence(DateTime(2026, 12, 31, 18, 30), from: now),
+      DateTime(2027, 1, 1, 18, 30),
+    );
+  });
+
+  testWidgets('a new reminder takes its time from DateInput', (tester) async {
+    plan = [];
+    final diary = makeDiary({'notifications': true});
+    await tester.pumpWidget(
+      appRoot(DiaryScope(diary: diary, child: const Reminders())),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('+ Add reminder'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).first, 'Drink water');
+
+    await tester.tap(find.byType(DateInput));
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoDatePicker), findsOneWidget);
+    await tester.tap(find.text('Select time'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoDatePicker), findsNothing);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final added = diary.entries('reminders').single;
+    expect(added['text'], 'Drink water');
+    final wait = entryTime(added).difference(DateTime.now()).inMinutes;
+    expect(wait, inInclusiveRange(28, 30));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Later postpones with the same picker', (tester) async {
+    plan = [];
+    final diary = makeDiary({
+      'notifications': true,
+      'reminders': [
+        {
+          'id': 'r1',
+          'kind': 'Hydration',
+          'text': 'Drink 300 ml water',
+          'status': 'Pending',
+          'time': DateTime.now().toUtc().toIso8601String(),
+        },
+      ],
+    });
+    await tester.pumpWidget(
+      appRoot(DiaryScope(diary: diary, child: const Reminders())),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoDatePicker), findsOneWidget);
+    await tester.tap(find.text('Select time'));
+    await tester.pumpAndSettle();
+
+    final moved = diary.entries('reminders').single;
+    expect(moved['postponed'], true);
+    final wait = entryTime(moved).difference(DateTime.now()).inMinutes;
+    expect(wait, inInclusiveRange(13, 15));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('DateInput still writes a date as dd/mm/yyyy', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      appRoot(
+        DateInput(
+          inputProperties: InputProperties(controller: controller),
+          mode: CupertinoDatePickerMode.date,
+          maximumDate: DateTime(2020, 3, 5),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(DateInput));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select date'));
+    await tester.pumpAndSettle();
+
+    expect(controller.text, '05/03/2020');
     expect(tester.takeException(), isNull);
   });
 }

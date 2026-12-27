@@ -3,11 +3,29 @@ import 'dart:convert';
 import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
+import 'package:app/presentation/widgets/inputs/date_input.dart';
 import 'package:app/presentation/widgets/inputs/text_input.dart';
 import 'package:app/utils/notifications.dart';
+import 'package:flutter/cupertino.dart' show CupertinoDatePickerMode;
 
 import 'common.dart';
 import 'hydration.dart';
+
+/// The next time the clock shows [picked]'s hour and minute: later today, or
+/// tomorrow when that time has already passed.
+DateTime nextOccurrence(DateTime picked, {DateTime? from}) {
+  final now = from ?? DateTime.now();
+  final today = DateTime(
+    now.year,
+    now.month,
+    now.day,
+    picked.hour,
+    picked.minute,
+  );
+  return today.isAfter(now)
+      ? today
+      : DateTime(now.year, now.month, now.day + 1, picked.hour, picked.minute);
+}
 
 /// Opens Notifications as a popup sheet (triggered from the header bell icon).
 Future<void> openNotificationsPopup(BuildContext context) {
@@ -281,12 +299,13 @@ class _RemindersState extends State<Reminders> {
     AthleteDiary diary,
     Entry e,
   ) async {
-    final t = await pickTime(
+    final picked = await showDateInputPicker(
       c,
-      DateTime.now().add(const Duration(minutes: 15)),
-      future: true,
+      mode: CupertinoDatePickerMode.time,
+      initialDate: DateTime.now().add(const Duration(minutes: 15)),
     );
-    if (t != null && c.mounted) {
+    if (picked != null && c.mounted) {
+      final t = nextOccurrence(picked);
       if (!t.isAfter(DateTime.now())) {
         message(c, 'Choose a future time.');
         return;
@@ -316,6 +335,7 @@ Future<void> addReminder(BuildContext c, AthleteDiary diary) async {
   String note = '';
   DateTime? time;
   final noteCtrl = TextEditingController();
+  final timeCtrl = TextEditingController();
   final ok = await showAppBottomSheet<bool>(
     c,
     child: StatefulBuilder(
@@ -342,17 +362,16 @@ Future<void> addReminder(BuildContext c, AthleteDiary diary) async {
                 ),
                 inputFormatters: [Input.lengthLimitingTextInputFormatter(120)],
               ),
-              Button(
-                text: time == null ? 'Choose time' : stamp(ctx, time!),
-                variant: ButtonVariant.secondary,
-                onTap: () async {
-                  final t = await pickTime(
-                    ctx,
-                    time ?? DateTime.now().add(const Duration(minutes: 30)),
-                    future: true,
-                  );
-                  if (t != null && ctx.mounted) update(() => time = t);
-                },
+              DateInput(
+                inputProperties: InputProperties(
+                  label: 'Time',
+                  placeholder: 'Choose time',
+                  controller: timeCtrl,
+                ),
+                mode: CupertinoDatePickerMode.time,
+                initialDate: DateTime.now().add(const Duration(minutes: 30)),
+                format: (picked) => stamp(ctx, nextOccurrence(picked)),
+                onChanged: (picked) => time = nextOccurrence(picked),
               ),
               Button(
                 text: 'Save',
@@ -375,6 +394,7 @@ Future<void> addReminder(BuildContext c, AthleteDiary diary) async {
   );
   note = noteCtrl.text.trim();
   noteCtrl.dispose();
+  timeCtrl.dispose();
   if (ok == true && c.mounted) {
     await save(
       c,
