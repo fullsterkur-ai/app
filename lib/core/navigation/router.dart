@@ -137,6 +137,7 @@ final GoRouter appRouter = GoRouter(
       builder: ((context, state) => const TitledScreenShell(
         title: 'Lift analysis',
         child: LiftAnalysisScreen(),
+      )),
     ),
     GoRoute(
       path: '/app/training/program/scratch/create',
