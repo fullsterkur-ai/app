@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app/core/constants/theme/fonts.dart';
+import 'package:app/presentation/screens/diary/widgets/sleep_quality_picker.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/heading.dart';
 import 'package:app/utils/notifications.dart';
@@ -71,14 +72,20 @@ class _SleepState extends State<SleepScreen> {
                   size: 20,
                 ),
               ),
-              onDismissed: (_) =>
-                  save(context, () => diary.replace('sleep', e, null)),
+              // Wait for the save: the list rebuilds meanwhile, and a row that
+              // is already dismissed must not be in it. The saved diary then
+              // drops the row; if saving fails it slides back.
+              confirmDismiss: (_) async {
+                await save(context, () => diary.replace('sleep', e, null));
+                return false;
+              },
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const _GlowingMoon(size: 30),
                 title: Text(stamp(context, entryTime(e))),
                 subtitle: Text(
-                  '${clockText(context, DateTime.parse(e['start']))} – ${clockText(context, entryTime(e))} · ${e['quality']} · ${e['mood']}',
+                  '${clockText(context, DateTime.parse(e['start']))} – ${clockText(context, entryTime(e))}\n'
+                  '${e['quality']} sleep, feeling ${'${e['mood']}'.toLowerCase()}',
                 ),
                 trailing: Text(
                   durationText(
@@ -105,7 +112,7 @@ class _SleepState extends State<SleepScreen> {
       final lastEnd = entryTime(latest);
       displayDuration = lastEnd.difference(lastStart);
       timeSubtitle =
-          'Last night · ${clockText(context, lastStart)} – ${clockText(context, lastEnd)}';
+          'Last night, ${clockText(context, lastStart)} – ${clockText(context, lastEnd)}';
     } else {
       displayDuration = Duration.zero;
       timeSubtitle = 'Tap the circle when going to sleep';
@@ -231,60 +238,17 @@ class _SleepState extends State<SleepScreen> {
         title(
           existingMood == null
               ? 'How are you feeling today?'
-              : 'Morning mood · $existingMood',
+              : 'Morning mood: $existingMood',
         ),
         if (existingMood == null)
           MoodPicker(
             selected: pickedMood,
             onSelect: (s) => setState(() => pickedMood = s),
           ),
-        Row(
-          spacing: 10,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              'Sleep\nQuality',
-              style: TextStyle(
-                color: AppColor.fonts.secondary,
-                fontSize: AppFont.normal,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Expanded(
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final q in qualities)
-                    GestureDetector(
-                      onTap: () => setState(() => quality = q),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: quality == q
-                              ? AppColor.primary
-                              : AppColor.background,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Text(
-                          q,
-                          style: TextStyle(
-                            fontSize: AppFont.normal,
-                            fontWeight: FontWeight.w600,
-                            color: quality == q
-                                ? AppColor.fonts.primary
-                                : AppColor.fonts.secondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+        title('How well did you sleep?'),
+        SleepQualityPicker(
+          selected: quality,
+          onSelect: (q) => setState(() => quality = q),
         ),
         SizedBox(
           width: double.infinity,
@@ -436,7 +400,7 @@ void editNight(BuildContext c, AthleteDiary d, Entry e) {
           for (final bed in [true, false])
             Button(
               text:
-                  '${bed ? 'Bedtime' : 'Wake'} · ${stamp(ctx, bed ? start : end)}',
+                  '${bed ? 'Bedtime' : 'Wake'}: ${stamp(ctx, bed ? start : end)}',
               variant: ButtonVariant.secondary,
               onTap: () async {
                 final t = await pickTime(
@@ -457,8 +421,11 @@ void editNight(BuildContext c, AthleteDiary d, Entry e) {
             ),
           hint('Morning mood'),
           MoodPicker(selected: mood, onSelect: (s) => update(() => mood = s)),
-          hint('Sleep quality'),
-          choices(qualities, quality, (s) => update(() => quality = s)),
+          hint('How well did you sleep?'),
+          SleepQualityPicker(
+            selected: quality,
+            onSelect: (s) => update(() => quality = s),
+          ),
           Row(
             spacing: 10,
             children: [

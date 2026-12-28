@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/models/media_metadata.dart';
-import 'package:app/presentation/screens/app/gallery/widgets/media_pill.dart';
 import 'package:app/presentation/screens/app/gallery/widgets/media_tile.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/clickable.dart';
 import 'package:app/presentation/widgets/heading.dart';
+import 'package:app/presentation/widgets/pill.dart';
 import 'package:app/presentation/widgets/radio.dart';
 import 'package:app/services/gallery/abstract.service.dart';
 import 'package:app/services/gallery/offline.service.dart';
@@ -281,17 +281,17 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   Row(
                     spacing: 8,
                     children: [
-                      MediaPill(
+                      Pill(
                         active: _mode == 'all',
                         onTap: () => setState(() => _mode = 'all'),
                         child: const Text('All'),
                       ),
-                      MediaPill(
+                      Pill(
                         active: _mode == 'pictures',
                         onTap: () => setState(() => _mode = 'pictures'),
                         child: const Text('Pictures'),
                       ),
-                      MediaPill(
+                      Pill(
                         active: _mode == 'videos',
                         onTap: () => setState(() => _mode = 'videos'),
                         child: const Text('Videos'),
@@ -321,7 +321,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 ],
               ),
               if (_mode == 'videos')
-                MediaPill(
+                Pill(
                   active: true,
                   onTap: () => openLiftFilterMenu(exercises),
                   child: IntrinsicWidth(

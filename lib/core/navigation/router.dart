@@ -4,6 +4,7 @@ import 'package:app/presentation/screens/analysis/index.dart';
 import 'package:app/core/navigation/diary_shell_route.dart';
 import 'package:app/presentation/screens/app/gallery/index.dart';
 import 'package:app/presentation/screens/app/gallery/view.dart';
+import 'package:app/presentation/screens/app/training/create_program_scratch.dart';
 import 'package:app/presentation/screens/components/index.dart';
 import 'package:app/presentation/screens/loading/index.dart';
 import 'package:app/presentation/screens/onboarding/index.dart';
@@ -136,6 +137,12 @@ final GoRouter appRouter = GoRouter(
       builder: ((context, state) => const TitledScreenShell(
         title: 'Lift analysis',
         child: LiftAnalysisScreen(),
+    ),
+    GoRoute(
+      path: '/app/training/program/scratch/create',
+      builder: ((context, state) => const TitledScreenShell(
+        title: 'Create program',
+        child: CreateProgramScratchScreen(),
       )),
     ),
     appShellRoute,

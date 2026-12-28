@@ -121,7 +121,7 @@ String stamp(BuildContext c, DateTime t) {
       : isTomorrow
       ? 'Tomorrow'
       : MaterialLocalizations.of(c).formatShortDate(local);
-  return '$dayLabel · ${clockText(c, local)}';
+  return '$dayLabel, ${clockText(c, local)}';
 }
 
 String durationText(Duration d) =>

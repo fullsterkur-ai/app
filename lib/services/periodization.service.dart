@@ -1,5 +1,6 @@
 import 'package:app/core/clients/api.dart';
 import 'package:app/core/api_response.dart';
+import 'package:app/models/workout.dart';
 
 class PeriodizationService {
   final ApiClient _api = ApiClient();
@@ -39,6 +40,26 @@ class PeriodizationService {
       body: settings,
     );
 
+    return _handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> createPlan(
+    String planName,
+    List<({List<WorkoutDay> sessions})> plan,
+  ) async {
+    final response = await _api.post(
+      '$_basePath/my-programmes/',
+      body: {
+        'name': planName,
+        'source': 'manual',
+        'plan': {
+          'weeks': [
+            for (final week in plan)
+              {'sessions': week.sessions.map((day) => day.toJson()).toList()},
+          ],
+        },
+      },
+    );
     return _handleResponse(response);
   }
 
