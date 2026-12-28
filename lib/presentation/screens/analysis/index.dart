@@ -45,20 +45,28 @@ class _LiftAnalysisScreenState extends State<LiftAnalysisScreen> {
   }
 
   Future<void> _poll(String id) async {
-    while (mounted) {
-      final a = await getAnalysis(id);
-      if (a == null) return;
+    int retries = 5;
+    while (mounted && retries > 0) {
       if (!mounted) return;
-      setState(() => _analysis = a);
-      if (a['completed'] == true) {
-        setState(() {
-          _completed = true;
-          _success = bool.tryParse(a['success']) ?? false;
-        });
-        break;
+      final a = await getAnalysis(id);
+      if (a == null) {
+        retries--;
+      } else {
+        setState(() => _analysis = a);
+        if (a['completed'] == true) {
+          setState(() {
+            _completed = true;
+            _success = bool.tryParse(a['success']) ?? false;
+          });
+          return;
+        }
       }
       await Future.delayed(const Duration(seconds: 2));
     }
+    setState(() {
+      _completed = true;
+      _success = false;
+    });
   }
 
   String _getAnalysisStatusMessage(String? status) {
