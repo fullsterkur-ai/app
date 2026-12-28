@@ -4,12 +4,12 @@ import 'package:app/models/media_metadata.dart';
 final client = ApiClient();
 
 Future<void> analyzeLift(MediaMetadata metadata) async {
-  if (metadata.url == null && metadata.uuid == null) {
-    // TODO: handle scenario when no url (uploading)
-    return;
-  }
   final uuid = metadata.uuid!;
-  await client.post('/training/analyzer/analyze', body: {'uuid': uuid});
+  final response = await client.post(
+    '/training/analyzer/analyze',
+    body: {'uuid': uuid},
+  );
+  if (!response.success) throw Exception(response.error);
 }
 
 Future<Map<String, dynamic>?> getAnalysis(String uuid) async {

@@ -35,7 +35,13 @@ class _LiftAnalysisScreenState extends State<LiftAnalysisScreen> {
     final m = _metadata = getMetadataFromContext();
     if (m?.uuid == null || _started) return;
     _started = true;
-    analyzeLift(m!).then((_) => _poll(m.uuid!));
+    analyzeLift(m!).then(
+      (_) => _poll(m.uuid!),
+      onError: (error) => setState(() {
+        _completed = true;
+        _success = false;
+      }),
+    );
   }
 
   Future<void> _poll(String id) async {
