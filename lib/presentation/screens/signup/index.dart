@@ -25,6 +25,27 @@ class _SignupScreenState extends State<SignupScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final rePasswordController = TextEditingController();
+  bool _isGoogleLoading = false;
+
+  Future<void> handleGoogleSignup() async {
+    if (_isGoogleLoading) return;
+    setState(() => _isGoogleLoading = true);
+
+    final (success, err, needsOnboarding) = await loginWithGoogle();
+    if (!mounted) return;
+    setState(() => _isGoogleLoading = false);
+
+    if (!success) {
+      showNotification(
+        context,
+        title: err ?? 'Google sign-up failed',
+        type: ToastificationType.error,
+      );
+      return;
+    }
+
+    context.go(needsOnboarding ? '/onboarding' : '/app');
+  }
 
   Future<void> handleSignup() async {
     final username = usernameController.text;
@@ -176,10 +197,13 @@ class _SignupScreenState extends State<SignupScreen> {
                               ),
                             ],
                           ),
-                          const Button(
-                            text: 'Sign up with Google',
+                          Button(
+                            text: _isGoogleLoading
+                                ? 'Signing up with Google...'
+                                : 'Sign up with Google',
                             variant: ButtonVariant.secondary,
-                            disabled: true,
+                            disabled: _isGoogleLoading,
+                            onTap: handleGoogleSignup,
                           ),
                         ],
                       ),

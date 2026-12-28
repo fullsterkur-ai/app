@@ -18,6 +18,7 @@ class SigninScreen extends StatefulWidget {
 class _SigninScreenState extends State<SigninScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  bool _isGoogleLoading = false;
 
   handleLogin() async {
     final email = emailController.text;
@@ -25,13 +26,34 @@ class _SigninScreenState extends State<SigninScreen> {
     bool success = false;
     String? err;
     (success, err) = await login(email, password);
+    if (!mounted) return;
     if (!success)
       return showNotification(
         context,
         title: err ?? 'An error occured',
         type: ToastificationType.error,
       );
-    context.go('app');
+    context.go('/app');
+  }
+
+  Future<void> handleGoogleLogin() async {
+    if (_isGoogleLoading) return;
+    setState(() => _isGoogleLoading = true);
+
+    final (success, err, needsOnboarding) = await loginWithGoogle();
+    if (!mounted) return;
+    setState(() => _isGoogleLoading = false);
+
+    if (!success) {
+      showNotification(
+        context,
+        title: err ?? 'Google sign-in failed',
+        type: ToastificationType.error,
+      );
+      return;
+    }
+
+    context.go(needsOnboarding ? '/onboarding' : '/app');
   }
 
   @override
@@ -118,9 +140,12 @@ class _SigninScreenState extends State<SigninScreen> {
                             ],
                           ),
                           Button(
-                            text: 'Sign in with Google',
+                            text: _isGoogleLoading
+                                ? 'Signing in with Google...'
+                                : 'Sign in with Google',
                             variant: ButtonVariant.secondary,
-                            disabled: true,
+                            disabled: _isGoogleLoading,
+                            onTap: handleGoogleLogin,
                           ),
                         ],
                       ),
