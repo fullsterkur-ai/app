@@ -73,7 +73,7 @@ class OfflineGalleryService implements GalleryService {
   Future<MediaMetadata> uploadToCloud(File file, MediaMetadata metadata) async {
     final cloudService = OnlineGalleryService();
     final url = await cloudService.saveMedia(
-      XFile.fromData(file.readAsBytesSync(), mimeType: mimeTypeOf(file.path)),
+      XFile.fromData(await file.readAsBytes(), mimeType: mimeTypeOf(file.path)),
       metadata,
     );
     if (url == null) throw Exception('Unable to retrieve url from upload');

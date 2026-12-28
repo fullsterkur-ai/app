@@ -96,9 +96,9 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
 
   Future<void> _handleAnalysisRequest(File file, MediaMetadata metadata) async {
     final latest = metadata.url == null
-        ? await _handleUploadToCloud(file, metadata) ?? metadata
+        ? await _handleUploadToCloud(file, metadata)
         : metadata;
-
+    if (latest == null) return;
     if (!mounted) return;
     context.push('/app/train/analysis', extra: latest);
   }
