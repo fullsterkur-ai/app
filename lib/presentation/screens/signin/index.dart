@@ -1,3 +1,8 @@
+// Sign-In Screen
+//
+// Supports both local email/password authentication and Google OAuth 2.0
+// sign-in, routing authenticated users to /onboarding or /app.
+
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/heading.dart';
@@ -36,6 +41,7 @@ class _SigninScreenState extends State<SigninScreen> {
     context.go('/app');
   }
 
+  // Launches Google OAuth flow and navigates based on onboarding completion.
   Future<void> handleGoogleLogin() async {
     if (_isGoogleLoading) return;
     setState(() => _isGoogleLoading = true);

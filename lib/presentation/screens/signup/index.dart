@@ -1,3 +1,8 @@
+// Sign-Up Screen
+//
+// Supports creating a new account via username/email/password or one-tap
+// Google OAuth 2.0 registration, then routes new users to /onboarding.
+
 import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/models/user.dart';
 import 'package:app/presentation/widgets/buttons.dart';
@@ -27,6 +32,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final rePasswordController = TextEditingController();
   bool _isGoogleLoading = false;
 
+  // Launches Google OAuth flow for one-tap account creation / sign-in.
   Future<void> handleGoogleSignup() async {
     if (_isGoogleLoading) return;
     setState(() => _isGoogleLoading = true);

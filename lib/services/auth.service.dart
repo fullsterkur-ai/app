@@ -1,3 +1,8 @@
+// Authentication Service (Frontend)
+//
+// Manages local email/password login, Google OAuth 2.0 sign-in/sign-up via
+// google_sign_in + BFF POST /auth/google, password updates, and session logout.
+
 import 'package:app/core/auth_state.dart';
 import 'package:app/core/clients/api.dart';
 import 'package:flutter/foundation.dart';
@@ -10,6 +15,8 @@ const String _googleServerClientId = String.fromEnvironment(
   'GOOGLE_SERVER_CLIENT_ID',
 );
 
+/// Builds a platform-aware GoogleSignIn instance using compile-time
+/// --dart-define client IDs (GOOGLE_CLIENT_ID for Web, GOOGLE_SERVER_CLIENT_ID for mobile).
 GoogleSignIn _createGoogleSignIn() {
   return GoogleSignIn(
     scopes: const <String>['email', 'profile'],
