@@ -2,13 +2,8 @@ import 'package:app/core/constants/theme/colors.dart';
 import 'package:app/presentation/widgets/clickable.dart';
 import 'package:flutter/widgets.dart';
 
-class MediaPill extends StatelessWidget {
-  const MediaPill({
-    super.key,
-    required this.child,
-    this.active = false,
-    this.onTap,
-  });
+class Pill extends StatelessWidget {
+  const Pill({super.key, required this.child, this.active = false, this.onTap});
 
   final Widget child;
   final bool active;
