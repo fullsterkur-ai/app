@@ -20,8 +20,18 @@ class SecureStorage {
     await _storage.write(key: 'token', value: token);
   }
 
+  Future<String?> getRefreshToken() async {
+    return await _storage.read(key: 'refresh_token');
+  }
+
+  Future<void> saveRefreshToken(String? token) async {
+    await _storage.write(key: 'refresh_token', value: token);
+  }
+
+  /// Removes both the access token and the refresh token.
   Future<void> removeToken() async {
     await _storage.write(key: 'token', value: null);
+    await _storage.write(key: 'refresh_token', value: null);
   }
 
   Future<String?> readDiary(String key) => _storage.read(key: key);
