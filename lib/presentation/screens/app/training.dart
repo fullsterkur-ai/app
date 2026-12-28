@@ -113,7 +113,7 @@ class TrainingScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           TertiaryHeading(
-                            text: 'How would you like to create your prorgram?',
+                            text: 'How would you like to create your program?',
                           ),
                           Button(
                             text: 'Build from scratch',
