@@ -11,6 +11,7 @@ import 'package:app/presentation/widgets/image_display.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
 import 'package:app/presentation/widgets/inputs/numeric_input.dart';
 import 'package:app/presentation/widgets/inputs/text_input.dart';
+import 'package:app/presentation/widgets/loading.dart';
 import 'package:app/presentation/widgets/video_player.dart';
 import 'package:app/services/gallery/abstract.service.dart';
 import 'package:app/services/gallery/offline.service.dart';
@@ -41,18 +42,26 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
 
   MediaMetadata? _metadata;
   Map<String, String>? _headers;
+  bool _actionsEnabled = true;
+  bool _uploading = false;
+  bool _analyzing = false;
 
   Future<void> _handleDelete(BuildContext context, String path) async {
     try {
+      setState(() => _actionsEnabled = false);
       await galleryService.deleteMedia(path);
       if (context.mounted) context.pop(true);
     } catch (err) {
       print(err);
-      showNotification(
-        context,
-        title: 'An error occured, please try again later',
-        type: ToastificationType.error,
-      );
+      if (context.mounted) {
+        showNotification(
+          context,
+          title: 'An error occured, please try again later',
+          type: ToastificationType.error,
+        );
+      }
+    } finally {
+      setState(() => _actionsEnabled = true);
     }
   }
 
@@ -64,6 +73,10 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
     if (metadata.url != null) return null;
     if (!mounted) return null;
     try {
+      setState(() {
+        _actionsEnabled = false;
+        _uploading = true;
+      });
       showNotification(
         context,
         title: 'Uploading...',
@@ -91,13 +104,20 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
         );
       }
       return null;
+    } finally {
+      setState(() {
+        _actionsEnabled = true;
+        _uploading = false;
+      });
     }
   }
 
   Future<void> _handleAnalysisRequest(File file, MediaMetadata metadata) async {
+    setState(() => _analyzing = true);
     final latest = metadata.url == null
         ? await _handleUploadToCloud(file, metadata)
         : metadata;
+    setState(() => _analyzing = false);
     if (latest == null) return;
     if (!mounted) return;
     context.push('/app/train/analysis', extra: latest);
@@ -390,26 +410,39 @@ class _GalleryViewScreenState extends State<GalleryViewScreen> {
                   children: [
                     if (isVideo)
                       Clickable(
-                        child: const Icon(
-                          LucideIcons.scan_eye,
-                          color: AppColor.primary,
+                        enabled: _actionsEnabled,
+                        child: Icon(
+                          _analyzing && _uploading
+                              ? LucideIcons.hourglass
+                              : LucideIcons.scan_eye,
+                          color: _actionsEnabled
+                              ? AppColor.primary
+                              : AppColor.secondary,
                         ),
                         onTap: () =>
                             _handleAnalysisRequest(File(path), metadata),
                       ),
                     Clickable(
-                      child: Icon(
-                        metadata.url == null
-                            ? LucideIcons.cloud_upload
-                            : LucideIcons.cloud_check,
-                        color: AppColor.fonts.secondary,
-                      ),
+                      enabled: _actionsEnabled,
+                      child: _uploading
+                          ? CircularLoadingWidget(radius: 10)
+                          : Icon(
+                              metadata.url == null
+                                  ? LucideIcons.cloud_upload
+                                  : LucideIcons.cloud_check,
+                              color: _actionsEnabled
+                                  ? AppColor.fonts.secondary
+                                  : AppColor.secondary,
+                            ),
                       onTap: () => _handleUploadToCloud(File(path), metadata),
                     ),
                     Clickable(
-                      child: const Icon(
+                      enabled: _actionsEnabled,
+                      child: Icon(
                         LucideIcons.trash,
-                        color: AppColor.danger,
+                        color: _actionsEnabled
+                            ? AppColor.danger
+                            : AppColor.secondary,
                       ),
                       onTap: () => showDeleteConfirmation(context, path),
                     ),
