@@ -56,7 +56,7 @@ class _LiftAnalysisScreenState extends State<LiftAnalysisScreen> {
         if (a['completed'] == true) {
           setState(() {
             _completed = true;
-            _success = bool.tryParse(a['success']) ?? false;
+            _success = a['success'] == true;
           });
           return;
         }
