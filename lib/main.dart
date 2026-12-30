@@ -6,6 +6,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:provider/provider.dart';
+import 'package:toastification/toastification.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,7 +41,7 @@ class App extends StatelessWidget {
                 DefaultCupertinoLocalizations.delegate,
                 DefaultMaterialLocalizations.delegate,
               ],
-              child: child!,
+              child: ToastificationWrapper(child: child!),
             ),
           ),
         ),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:app/core/constants/theme/colors.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:video_player/video_player.dart';
@@ -46,6 +47,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
   }
 
   Future<void> _setUp(File? file) async {
+    if (kIsWeb) return;
     if (file == null) return;
 
     final controller = VideoPlayerController.file(file);
@@ -82,7 +84,9 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
           child: Center(
             child: AspectRatio(
               aspectRatio: controller.value.aspectRatio,
-              child: VideoPlayer(controller),
+              child: kIsWeb
+                  ? Text('Video is not supported on web')
+                  : VideoPlayer(controller),
             ),
           ),
         ),
