@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:app/core/constants/theme/fonts.dart';
 import 'package:app/presentation/screens/diary/widgets/selectable_tile.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/inputs/base.dart';
@@ -145,7 +146,7 @@ class _RemindersState extends State<Reminders> {
                   Expanded(
                     child: Text(
                       '${stamp(c, entryTime(e))} — ${e['text']}',
-                      style: const TextStyle(fontSize: 13.5),
+                      style: const TextStyle(fontSize: AppFont.normal),
                     ),
                   ),
                 ],
@@ -187,7 +188,7 @@ class _RemindersState extends State<Reminders> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: [
-          hint('Scheduled · ${stamp(c, entryTime(e))} · ${e['kind']}'),
+          hint('${e['kind']}, ${stamp(c, entryTime(e))}'),
           Text(
             e['text']?.toString() ?? '',
             style: const TextStyle(fontWeight: FontWeight.w700),
