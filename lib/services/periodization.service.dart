@@ -70,6 +70,13 @@ class PeriodizationService {
     return _handleResponse(response);
   }
 
+  // Retrieve the active programme and its next session.
+  Future<Map<String, dynamic>> getActiveProgramme() async {
+    final response = await _api.get('$_basePath/active-programme');
+
+    return _handleResponse(response);
+  }
+
   // Submit workout feedback.
   Future<Map<String, dynamic>> submitWorkoutFeedback(
     Map<String, dynamic> feedback,
