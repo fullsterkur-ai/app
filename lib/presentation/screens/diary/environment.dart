@@ -196,7 +196,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
     setState(() => _saving = false);
     if (saved) {
       setState(() => _savedReading = reading);
-      message(context, 'Conditions saved · ${reading.provenance}');
+      message(context, 'Conditions saved: ${reading.provenance}');
     }
   }
 
@@ -294,10 +294,10 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
       children: [
         _reading(
           '${o.temperatureC.toStringAsFixed(0)}°C'
-          ' · ${o.humidityPct.toStringAsFixed(0)}% humidity',
+          ', ${o.humidityPct.toStringAsFixed(0)}% humidity',
         ),
-        hint('${o.weatherDescription} · $air'),
-        _tag('Outdoor estimate · OpenWeather${o.cached ? ' (cached)' : ''}'),
+        hint('${o.weatherDescription}, $air'),
+        _tag('Outdoor estimate from OpenWeather${o.cached ? ' (cached)' : ''}'),
       ],
     );
   }
@@ -336,15 +336,15 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
     else ...[
       _reading(
         '${reading.temperatureC.toStringAsFixed(0)}°C'
-        ' · ${reading.humidityPct.toStringAsFixed(0)}% humidity',
+        ', ${reading.humidityPct.toStringAsFixed(0)}% humidity',
       ),
       hint(
-        '${EnvironmentType.label(reading.environmentType)} · '
+        '${EnvironmentType.label(reading.environmentType)}, '
         '${reading.provenance}',
       ),
     ],
     if (_savedReading != null)
-      _tag('Saved · ${stamp(context, _savedReading!.time)}'),
+      _tag('Saved ${stamp(context, _savedReading!.time)}'),
   ]);
 
   Widget _reading(String text) => Text(
