@@ -39,21 +39,13 @@ class ApiClient {
     Map<String, dynamic>? body,
     Map<String, String>? headers,
   }) async {
-    final uri = Uri.parse('$baseUrl$path');
-
     final requestHeaders = {...await defaultHeaders, ...?headers};
-    final request = http.Request(method, uri)
-      ..headers.addAll(requestHeaders)
-      ..body = body != null ? json.encode(body) : '';
-
-    final streamedResponse = await _client.send(request);
-    final response = ApiResponse.fromHttpResponse(
-      await http.Response.fromStream(streamedResponse),
-    );
+    final response = await _send(method, path, body, requestHeaders);
 
     // 401 means the BFF did not accept our token (expired, wrong signature
-    // or bad claims), so log the user out. On the login page a 401 only
-    // means a wrong password, so that one is skipped.
+    // or bad claims), so get a new token and try once more. The user is
+    // logged out if the refresh token is not accepted either. On the login
+    // page a 401 only means a wrong password, so that one is skipped.
     final sentToken = requestHeaders['Authorization']?.replaceFirst(
       'Bearer ',
       '',
@@ -61,10 +53,30 @@ class ApiClient {
     if (response.statusCode == 401 &&
         sentToken != null &&
         path != '/auth/login') {
-      await _auth.tokenRejected(sentToken);
+      final newToken = await _auth.tokenRejected(sentToken);
+      if (newToken != null) {
+        requestHeaders['Authorization'] = 'Bearer $newToken';
+        return _send(method, path, body, requestHeaders);
+      }
     }
 
     return response;
+  }
+
+  Future<ApiResponse> _send(
+    String method,
+    String path,
+    Map<String, dynamic>? body,
+    Map<String, String> headers,
+  ) async {
+    final request = http.Request(method, Uri.parse('$baseUrl$path'))
+      ..headers.addAll(headers)
+      ..body = body != null ? json.encode(body) : '';
+
+    final streamedResponse = await _client.send(request);
+    return ApiResponse.fromHttpResponse(
+      await http.Response.fromStream(streamedResponse),
+    );
   }
 
   Future<ApiResponse> get(String path, {Map<String, String>? headers}) =>

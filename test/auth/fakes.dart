@@ -26,9 +26,10 @@ String makeTokenWithoutId() {
 
 /// Stores the token in memory instead of the phone's secure storage.
 class FakeSecureStorage implements SecureStorage {
-  FakeSecureStorage([this.token]);
+  FakeSecureStorage([this.token, this.refreshToken]);
 
   String? token;
+  String? refreshToken;
 
   @override
   Future<String?> getToken() async {
@@ -41,8 +42,19 @@ class FakeSecureStorage implements SecureStorage {
   }
 
   @override
+  Future<String?> getRefreshToken() async {
+    return refreshToken;
+  }
+
+  @override
+  Future<void> saveRefreshToken(String? token) async {
+    refreshToken = token;
+  }
+
+  @override
   Future<void> removeToken() async {
     token = null;
+    refreshToken = null;
   }
 
   /// The diary cache, kept in memory like the token.
