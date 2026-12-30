@@ -3,6 +3,7 @@ import 'package:app/presentation/screens/app/home/widgets/mood_row.dart';
 import 'package:app/presentation/screens/app/home/widgets/nutrition_card.dart';
 import 'package:app/presentation/screens/app/home/widgets/sleep_card.dart';
 import 'package:app/presentation/screens/app/home/widgets/train_card.dart';
+import 'package:app/presentation/screens/app/home/widgets/weight_card.dart';
 import 'package:app/presentation/screens/diary/common.dart';
 import 'package:app/presentation/widgets/buttons.dart';
 import 'package:app/presentation/widgets/clickable.dart';
@@ -167,6 +168,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
+          ),
+          WeightCard(
+            diary: diary,
+            onLog: _busy
+                ? null
+                : () => _change((diary) => openWeightSheet(context, diary)),
           ),
         ] else if (_failed)
           AppContainer(
