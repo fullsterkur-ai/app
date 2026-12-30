@@ -1,4 +1,3 @@
-import 'package:app/presentation/screens/app/home/widgets/weight_card.dart';
 import 'package:app/presentation/screens/app/index.dart';
 import 'package:app/services/athlete_diary.dart';
 import 'package:flutter/widgets.dart';
@@ -86,11 +85,6 @@ void main() {
       'drinks': [
         {'id': 'd', 'ml': 500, 'count': 3, 'time': now()},
       ],
-      'bodyWeightKg': 70.0,
-      'weightHistory': [
-        {'kg': 71.5, 'time': now()},
-        {'kg': 70.0, 'time': now()},
-      ],
     };
   }
 
@@ -109,8 +103,6 @@ void main() {
     expect(find.text('Fair quality'), findsOneWidget);
     expect(find.text('3 foods logged'), findsOneWidget);
     expect(find.text('1.5 L drank'), findsOneWidget);
-    expect(find.text('70 kg'), findsOneWidget);
-    expect(find.byType(WeightChart), findsOneWidget);
     expect(find.text('PPL training'), findsOneWidget);
     expect(find.text('Week 4, day 2'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -122,12 +114,12 @@ void main() {
     expect(find.text('No active program'), findsOneWidget);
     expect(find.text('Not logged yet'), findsOneWidget);
     expect(find.text('Nothing logged yet'), findsOneWidget);
-    expect(find.byType(WeightChart), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('saving a weight asks for a new plan and keeps food logged '
-      'elsewhere', (tester) async {
+  testWidgets('saves the mood as the same words the sleep check-in uses', (
+    tester,
+  ) async {
     await pumpHome(tester);
     // Logged on another screen while Home was open.
     stored = {
@@ -135,28 +127,11 @@ void main() {
         {'id': 'f', 'name': 'Rice', 'time': now()},
       ],
     };
-
-    await tester.tap(find.text('Log weight'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), '72.5');
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-
-    expect(stored['bodyWeightKg'], 72.5);
-    expect(stored['foods'], hasLength(1));
-    expect(planRequests.single['body_weight_kg'], 72.5);
-    expect(find.textContaining('72.5 kg'), findsOneWidget);
-    expect(find.text('1 food logged'), findsOneWidget);
-  });
-
-  testWidgets('saves the mood as the same words the sleep check-in uses', (
-    tester,
-  ) async {
-    await pumpHome(tester);
     await tester.tap(find.text('5'));
     await tester.pumpAndSettle();
 
     expect((stored['moods'] as Map).values.single, 'Great');
+    expect(stored['foods'], hasLength(1));
     expect(planRequests.single['mood_1_5'], 5.0);
   });
 
@@ -191,7 +166,7 @@ void main() {
     fail = false;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
-    expect(find.text('Log weight'), findsOneWidget);
+    expect(find.text('Log a drink'), findsOneWidget);
 
     await tester.tap(find.text('Start training'));
     await tester.pumpAndSettle();
