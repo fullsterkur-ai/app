@@ -115,7 +115,7 @@ class _SleepState extends State<SleepScreen> {
           'Last night, ${clockText(context, lastStart)} – ${clockText(context, lastEnd)}';
     } else {
       displayDuration = Duration.zero;
-      timeSubtitle = 'Tap the circle when going to sleep';
+      timeSubtitle = 'No sleep logged yet';
     }
 
     final displayHours = displayDuration.inHours;
@@ -127,89 +127,99 @@ class _SleepState extends State<SleepScreen> {
     final isSleeping = start != null && end == null;
     final hasMorningCheckIn = start != null && end != null;
 
-    final moonCard = Panel([
-      const SizedBox(height: 12),
-      Center(
-        child: GestureDetector(
-          onTap: end != null || diary.saving
-              ? null
-              : () => save(
-                  context,
-                  () => diary.change(
-                    start == null
-                        ? {'bedtime': DateTime.now().toUtc().toIso8601String()}
-                        : {'wake': DateTime.now().toUtc().toIso8601String()},
-                  ),
-                ),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            width: 220,
-            height: 220,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColor.background,
-              border: Border.all(
-                color: AppColor.primary,
-                width: isSleeping ? 4 : 3,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColor.primary.withValues(
-                    alpha: isSleeping ? 0.45 : 0.25,
-                  ),
-                  blurRadius: isSleeping ? 28 : 18,
-                  spreadRadius: 2,
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 12,
-              children: [
-                const _GlowingMoon(size: 92),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSleeping ? AppColor.success : AppColor.primary,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    end != null
-                        ? 'Awake'
-                        : isSleeping
-                        ? "I'm Awake"
-                        : 'Sleep',
-                    style: TextStyle(
-                      fontFamily: 'Rubik',
-                      color: AppColor.fonts.primary,
-                      fontSize: AppFont.normal,
-                      fontWeight: FontWeight.w700,
+    // The moon stands on its own (no card around it), so the tap target is
+    // the first thing the athlete sees.
+    final moonCard = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        const SizedBox(height: 12),
+        Center(
+          child: GestureDetector(
+            onTap: end != null || diary.saving
+                ? null
+                : () => save(
+                    context,
+                    () => diary.change(
+                      start == null
+                          ? {
+                              'bedtime': DateTime.now()
+                                  .toUtc()
+                                  .toIso8601String(),
+                            }
+                          : {'wake': DateTime.now().toUtc().toIso8601String()},
                     ),
                   ),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColor.background,
+                border: Border.all(
+                  color: AppColor.primary,
+                  width: isSleeping ? 4 : 3,
                 ),
-              ],
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColor.primary.withValues(
+                      alpha: isSleeping ? 0.45 : 0.25,
+                    ),
+                    blurRadius: isSleeping ? 28 : 18,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 12,
+                children: [
+                  const _GlowingMoon(size: 92),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSleeping ? AppColor.success : AppColor.primary,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      end != null
+                          ? 'Awake'
+                          : isSleeping
+                          ? "I'm Awake"
+                          : 'Sleep',
+                      style: TextStyle(
+                        fontFamily: 'Rubik',
+                        color: AppColor.fonts.primary,
+                        fontSize: AppFont.normal,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-      const SizedBox(height: 10),
-      Center(
-        child: Text(
-          durationLabel,
-          style: const TextStyle(
-            fontFamily: 'Rubik',
-            fontSize: 42,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
+        const SizedBox(height: 10),
+        Center(
+          child: Text(
+            durationLabel,
+            style: const TextStyle(
+              fontFamily: 'Rubik',
+              fontSize: 42,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+            ),
           ),
         ),
-      ),
-      Center(child: hint(timeSubtitle)),
-      const SizedBox(height: 8),
-    ]);
+        Center(child: hint(timeSubtitle)),
+        const SizedBox(height: 8),
+      ],
+    );
 
     if (!hasMorningCheckIn) {
       return LayoutBuilder(
