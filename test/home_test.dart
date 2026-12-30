@@ -1,5 +1,5 @@
-import 'package:app/presentation/screens/app/home/widgets/weight_card.dart';
 import 'package:app/presentation/screens/app/index.dart';
+import 'package:app/presentation/widgets/date_chart.dart';
 import 'package:app/services/athlete_diary.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,7 +110,7 @@ void main() {
     expect(find.text('3 foods logged'), findsOneWidget);
     expect(find.text('1.5 L drank'), findsOneWidget);
     expect(find.text('70 kg'), findsOneWidget);
-    expect(find.byType(WeightChart), findsOneWidget);
+    expect(find.byType(DateChart), findsOneWidget);
     expect(find.text('PPL training'), findsOneWidget);
     expect(find.text('Week 4, day 2'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -122,7 +122,7 @@ void main() {
     expect(find.text('No active program'), findsOneWidget);
     expect(find.text('Not logged yet'), findsOneWidget);
     expect(find.text('Nothing logged yet'), findsOneWidget);
-    expect(find.byType(WeightChart), findsNothing);
+    expect(find.byType(DateChart), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

@@ -407,8 +407,8 @@ Future<void> openWeightSheet(BuildContext context, AthleteDiary diary) async {
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
     existingHistory.add({'kg': saved, 'time': nowIso});
-    final trimmed = existingHistory.length > 90
-        ? existingHistory.sublist(existingHistory.length - 90)
+    final trimmed = existingHistory.length > 1000
+        ? existingHistory.sublist(existingHistory.length - 1000)
         : existingHistory;
     await save(
       context,
