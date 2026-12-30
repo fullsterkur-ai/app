@@ -392,7 +392,7 @@ Future<void> openWeightSheet(BuildContext context, AthleteDiary diary) async {
   final saved = await _openNumberSheet(
     context,
     heading: 'Body weight',
-    note: 'Used internally to tailor carb, protein, and fluid targets.',
+    note: 'Used to work out your food and water amounts.',
     label: 'Body weight (kg)',
     placeholder: 'e.g. 72',
     initial: diary.data['bodyWeightKg']?.toString() ?? '',
@@ -407,8 +407,8 @@ Future<void> openWeightSheet(BuildContext context, AthleteDiary diary) async {
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
     existingHistory.add({'kg': saved, 'time': nowIso});
-    final trimmed = existingHistory.length > 14
-        ? existingHistory.sublist(existingHistory.length - 14)
+    final trimmed = existingHistory.length > 90
+        ? existingHistory.sublist(existingHistory.length - 90)
         : existingHistory;
     await save(
       context,
